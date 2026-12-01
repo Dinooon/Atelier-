@@ -1,0 +1,18 @@
+# Local dependencies and packaged desktop builds
+node_modules/
+*.exe
+/History/
+/node-LICENSE.txt
+
+# Local configuration, data, and logs
+/.meta_eco/
+/.codex/
+/.env
+/.env.*
+!/.env.example
+**/.debug
+*.log
+*.sqlite
+*.sqlite3
+*.db
+/Atelier-MCP-*.png

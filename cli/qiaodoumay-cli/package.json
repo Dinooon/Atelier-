@@ -1,0 +1,16 @@
+{
+  "name": "qiaodoumay-cli",
+  "version": "0.1.0",
+  "description": "桥豆麻衣画布 Agent CLI：通过本地桥接控制画布，让 LLM 更容易理解画布能力与用户需求",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "qiaodoumay": "bin/qiaodoumay.mjs"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}
