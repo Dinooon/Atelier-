@@ -14,13 +14,25 @@ const compactBuild = args[0] === '--compact-build';
 const repairFlowChannel = args[0] === '--flow-channel';
 const restoreDesignImageNodes = args[0] === '--native-image-outputs';
 const fitModifyPanel = args[0] === '--fit-modify-panel';
-if (repairDesignDisplay || editableDesignOutputs || polishDesignOutputs || fastCodexOutput || nativeAnglePanel || mergeDesignText || compactBuild || repairFlowChannel || restoreDesignImageNodes || fitModifyPanel) args.shift();
+const isolateFlowResults = args[0] === '--isolate-flow-results';
+const repairFlowReferences = args[0] === '--repair-flow-references';
+const repairFlowNavigation = args[0] === '--repair-flow-navigation';
+const sketchFidelity = args[0] === '--sketch-fidelity';
+const repairBrowserDisplay = args[0] === '--repair-browser-display';
+const repairOriginalOutputs = args[0] === '--original-outputs';
+if (repairDesignDisplay || editableDesignOutputs || polishDesignOutputs || fastCodexOutput || nativeAnglePanel || mergeDesignText || compactBuild || repairFlowChannel || restoreDesignImageNodes || fitModifyPanel || isolateFlowResults || repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs) args.shift();
 const [input, output, ...extra] = args;
 if (!input || extra.length) {
-  throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel] <源程序.exe> [修复版.exe]');
+  throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display] <源程序.exe> [修复版.exe]');
 }
 const source = resolve(input);
-const defaultName = fitModifyPanel ? 'Atelier_V1.2_修改节点布局修复版.exe'
+const defaultName = repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
+  : repairBrowserDisplay ? 'Atelier_V1.2_浏览器显示修复版.exe'
+  : sketchFidelity ? 'Atelier_V1.2_草图保形渲染版.exe'
+  : repairFlowNavigation ? 'Atelier_V1.2_Flow连接修复版.exe'
+  : repairFlowReferences ? 'Atelier_V1.2_Flow参考图修复版.exe'
+  : isolateFlowResults ? 'Atelier_V1.2_Flow成品回传修复版.exe'
+  : fitModifyPanel ? 'Atelier_V1.2_修改节点布局修复版.exe'
   : restoreDesignImageNodes ? 'Atelier_V1.2_原生图片交互修复版.exe'
   : repairFlowChannel ? 'Atelier_V1.2_Flow渠道修复版.exe'
   : compactBuild ? 'Atelier_V1.2_文本联动精简版.exe'
@@ -34,7 +46,13 @@ const defaultName = fitModifyPanel ? 'Atelier_V1.2_修改节点布局修复版.e
 const target = output ? resolve(output) : join(dirname(source), defaultName);
 if (source.toLowerCase() === target.toLowerCase()) throw new Error('请指定不同的输出文件。');
 const exe = readFileSync(source);
-const expectedHash = fitModifyPanel ? '66997c9ba72948cacd95522c4099a75d0c21b5004bc0fce08b117bd9ab08416f'
+const expectedHash = repairOriginalOutputs ? '051509deb104f1ea8ff536e9c039bfa450a7e26357e450a23731bd3c8eea8514'
+  : repairBrowserDisplay ? '9bd1638f8091d8bea658008996ce829c40e2e4239a4ba672ffdcedc3941329ef'
+  : sketchFidelity ? '76596da905ab22c61d8cbb388c4e89012b4e6c4d0b850fb8e3fa4ffdfa44e77e'
+  : repairFlowNavigation ? '74462a5672445d25c150cb87d0674104977e5bb15ec3d4abf484b44cbd050e7b'
+  : repairFlowReferences ? 'cbd6c3d3bd6d419ffe0356c8c8a79ec83e0ef555996746982c9ecbf341fbb043'
+  : isolateFlowResults ? 'c7d66a0c8616c1fd7729531971401727184b062fe6d5e79f3b51d6283d127e87'
+  : fitModifyPanel ? '66997c9ba72948cacd95522c4099a75d0c21b5004bc0fce08b117bd9ab08416f'
   : restoreDesignImageNodes ? 'dbd8d7720839a37b19b1cf1d8345b9b01440bc37a3b95472d378d7672faf960a'
   : repairFlowChannel ? '9094560a99828abb2049dde520de094280744d6197fed343f7beb5fbe5441f31'
   : compactBuild ? 'f00bd1899875fd19ff218ed30b14d72073848a41844fa9c7934b77f4e16b34fe'
@@ -50,7 +68,7 @@ const upgradeDesignDisplay = repairDesignDisplay && sourceHash === 'bb81651af1b3
 const repairAllZooms = repairDesignDisplay && sourceHash === '0f44e4be4866e58814717d1e1c3cfe440e238f830cf1582fa5c203907583c97f';
 const extendDesignDisplay = repairFlowChannel || mergeDesignText || nativeAnglePanel || fastCodexOutput || polishDesignOutputs || editableDesignOutputs || repairAllZooms || repairDesignDisplay && sourceHash === '2ca87a83ff9e228e7c3deda4762723a8580e71675c0e29a9dffb57806742d02a';
 if (sourceHash !== expectedHash && !upgradeDesignDisplay && !(repairDesignDisplay && extendDesignDisplay)) {
-  const sourceVersion = fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
+  const sourceVersion = repairOriginalOutputs ? '浏览器显示修复版' : repairBrowserDisplay ? '草图保形渲染版' : sketchFidelity ? 'Flow 连接修复版' : repairFlowNavigation ? 'Flow 参考图修复版' : repairFlowReferences ? 'Flow 成品回传修复版' : isolateFlowResults ? '修改节点布局修复版' : fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
     : editableDesignOutputs ? '设计预览修复版 5' : repairDesignDisplay ? '独立预览版' : '模型选择版';
   throw new Error(`源程序与已核对的 Atelier 1.2 ${sourceVersion}不匹配。`);
 }
@@ -725,7 +743,597 @@ function fitModifyPanelToControls() {
   return [overlay, app, resources, runner, studio];
 }
 
-function collectCompactAssets(previousSections) {
+function bindFlowResultsToTheirRuns() {
+  const overlay = assetRecord('useGenFullOverlayState-DqsfSLeL.js');
+  replace(overlay, 'designPlacement=we.atelierDesign?atelierDesignOutput(me,O,qe):null',
+    'designPlacement=we.atelierDesign?{...atelierDesignOutput(me,O,qe),requiresFlowResult:we.model?.startsWith("flow-web:image")===true}:null');
+  replace(overlay, 'atelierEditableOutput:{sourceId:e.id,name:atelierEditableOutputName(e.settings?.atelierDesign?.kind)}',
+    'atelierEditableOutput:{sourceId:e.id,name:atelierEditableOutputName(e.settings?.atelierDesign?.kind),requiresFlowResult:designPlacement.requiresFlowResult}');
+  replace(overlay, 'x.atelierEditableOutput={sourceId:w.id,name:atelierEditableOutputName(kind)};',
+    'x.atelierEditableOutput={sourceId:w.id,name:atelierEditableOutputName(kind),requiresFlowResult:design.requiresFlowResult};');
+
+  const app = assetRecord('App-sGdcAbM1.js');
+  // A design run has its own output. Legacy Flow entries without a target cannot recover a new output.
+  replace(app, 'if(i.atelierDesign&&r)return s(r)?[r]:[];', 'if(i.atelierDesign)return s(r)?[r]:[];');
+  replace(app, 'if(!h||h.node.type!=="preview"||String(h.node.content||"").trim())continue;',
+    'if(!h||h.node.type!=="preview"||h.node.settings?.atelierEditableOutput?.requiresFlowResult||String(h.node.content||"").trim())continue;');
+  replace(app, 'if(!assetId&&!originalUrl&&!nodeContent){\n      if(!entry||!',
+    'if(!assetId&&!originalUrl&&!nodeContent||marker?.requiresFlowResult&&entry?.status!=="completed"){\n      if(!entry||!');
+  replace(app, 'const remote=originalUrl||(matchingHistory?entry._ossRemoteUrl:undefined);',
+    `if(marker?.requiresFlowResult){
+      const isOwnResult=node.type==="preview"
+        ? Boolean(saved.atelierFlowResultTaskId&&saved.atelierFlowResultTaskId===entry?.id)
+        : Boolean(matchingHistory);
+      if(!isOwnResult)return node;
+    }
+    const remote=originalUrl||(matchingHistory?entry._ossRemoteUrl:undefined);`);
+
+  const runner = assetRecord('GenerationRunner-DbbkXEV5.js');
+  replace(runner, 'modelName:Ie,sourceNodeId:n.id,time:new Date(Pe).toLocaleTimeString(),startTime:Pe',
+    'modelName:Ie,sourceNodeId:n.id,...!ce&&ut==="image"&&n.settings?.atelierDesign?{targetPreviewId:n.settings._autoCreatedPreviewId}:{},time:new Date(Pe).toLocaleTimeString(),startTime:Pe');
+  replace(runner, 'recoverOnly:n.flowRecoverOnly,receipt:_t,references:tt,',
+    'recoverOnly:n.flowRecoverOnly,receipt:_t,previousReceipt:ut==="image"?n.settings?.flowResultReceipt:void 0,references:tt,');
+  replace(runner, 'previewType:wt,connections:l,nodes:r,nodesRef:le,updateNode:D,extra:It})};ut==="video"',
+    'previewType:wt,connections:l,nodes:r,nodesRef:le,updateNode:D,extra:!ce&&ut==="image"&&n.settings?.atelierDesign?{...It,atelierFlowResultTaskId:Ke}:It})};ut==="video"');
+  replace(runner, 'for(const h of V){if(i){const se=w.find(ue=>ue.id===h);x(h,',
+    `for(const h of V){
+  const target=w.find(node=>node.id===h);
+  const flowTaskId=i&&s==="image"&&target?.settings?.atelierEditableOutput?.requiresFlowResult?j?.atelierFlowResultTaskId:void 0;
+  if(i&&!flowTaskId){const se=target;x(h,`);
+  // Mark the media on the same update that stores its URL and asset, after preview processing.
+  replace(runner, 'await Zl(h,i,s,x,j,w)}for(const h of V)try{',
+    `await Zl(h,i,s,flowTaskId?(id,patch)=>x(id,{
+    ...patch,settings:{...target.settings,...patch.settings,atelierFlowResultTaskId:flowTaskId},
+  }):x,j,w)}for(const h of V)try{`);
+
+  const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  replace(flow, 'download, recoverOnly, savedId })', 'download, recoverOnly, savedId, previousMediaId })');
+  replace(flow, 'state.before = new Set(tiles().map(t => mediaId(t,tileMedia(t))).filter(Boolean));',
+    'state.before = new Set([previousMediaId, ...tiles().map(t => mediaId(t,tileMedia(t)))].filter(Boolean));');
+  replace(flow, 'recoverOnly:A,receipt:v,onMatched:P})', 'recoverOnly:A,receipt:v,previousReceipt:previous,onMatched:P})');
+  replace(flow, 't("submit",{prompt:l})', 't("submit",{prompt:l,previousMediaId:previous?.project===T?previous.mediaId:void 0})');
+
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · 修改节点布局修复版', 'Atelier 1.2 · Flow 成品回传修复版');
+  return [app, flow, overlay, runner, studio];
+}
+
+function fixFlowDesignReferences() {
+  const core = assetRecord('CoreNodesGroup-Bb3jSNIi.js');
+  // Keep upstream generation status for the animation while blocking upstream media.
+  replace(core, 'ln=!!(e._expandPending', 'ln=Boolean(Te.atelierEditableOutput)||!!(e._expandPending');
+  replace(core, 'Yt=S.useMemo(()=>{const l=pt.filter(x=>',
+    'Yt=S.useMemo(()=>{if(Te.atelierEditableOutput)return[];const l=pt.filter(x=>');
+  replace(core, 'return d},[pt]),ns=S.useMemo(()=>{const l=pt.filter(h=>',
+    'return d},[pt,Te.atelierEditableOutput]),ns=S.useMemo(()=>{if(Te.atelierEditableOutput)return{images:[],videos:[]};const l=pt.filter(h=>');
+  replace(core, 'return{images:d,videos:x}},[pt,Ur]),lr=Ts(',
+    'return{images:d,videos:x}},[pt,Ur,Te.atelierEditableOutput]),lr=Ts(');
+
+  const app = assetRecord('App-sGdcAbM1.js');
+  replace(app, 'const settings={mediaType:"image"};\n    if(assetId){',
+    `const settings={mediaType:"image"};
+    const flowReference=saved.atelierFlowReference||(entry?.status==="completed"?entry.flowResultReceipt:void 0);
+    if(flowReference?.project&&flowReference?.mediaId)settings.atelierFlowReference={project:flowReference.project,mediaId:flowReference.mediaId};
+    if(assetId){`);
+
+  const runner = assetRecord('GenerationRunner-DbbkXEV5.js');
+  replace(runner, 'async function In(e){', `function findFlowReferenceReceipt(url,assetId,nodeId,nodes,connections){
+  const upstream=connections.filter(link=>link.to===nodeId).map(link=>nodes.find(node=>node.id===link.from)).filter(Boolean);
+  const imageAsset=node=>node._contentAssetId||node.settings?._contentAssetId||node.settings?._localCacheAssetId||node.settings?._assetId;
+  const ref=upstream.find(node=>node.type==="input-image"&&(
+    assetId?imageAsset(node)===assetId:[node.content,node.settings?._canvasDisplayPreviewUrl].some(value=>value&&value===url)
+  ));
+  if(!ref)return;
+  if(ref.settings?.atelierFlowReference)return ref.settings.atelierFlowReference;
+  const refAsset=imageAsset(ref);
+  if(!refAsset)return;
+  const source=connections.filter(link=>link.to===ref.id).map(link=>nodes.find(node=>node.id===link.from)).find(node=>
+    node?.type==="gen-image"&&!node.isGenerating&&!node.settings?.isGenerating&&!node.errorMsg&&!node.settings?.error
+    &&imageAsset(node)===refAsset&&node.settings?.flowResultReceipt
+    &&(!ref.settings?.atelierFlowResultTaskId||ref.settings.atelierFlowResultTaskId===refAsset));
+  return source?.settings.flowResultReceipt;
+}
+async function In(e){`);
+  replace(runner, 'else It.push(await Ts(xt,{assetId:Ct?.assetId,nodes:r}))}return It},Gt=',
+    `else{
+  const blob=await Ts(xt,{assetId:Ct?.assetId,nodes:r});
+  const receipt=!ce&&ut==="image"?findFlowReferenceReceipt(xt,Ct?.assetId,n.id,r,l):void 0;
+  It.push(receipt?{blob,receipt}:blob);
+}}return It},Gt=`);
+  replace(runner, 'n.settings?.harnessImageHistoryId&&h(It=>It.map(xt=>xt.id===Ke?{...xt,flowResultReceipt:wt}:xt))',
+    '(ut==="image"||n.settings?.harnessImageHistoryId)&&h(It=>It.map(xt=>xt.id===Ke?{...xt,flowResultReceipt:wt}:xt))');
+  replace(runner, '{...It,atelierFlowResultTaskId:Ke}', '{...It,atelierFlowResultTaskId:Ke,atelierFlowReference:_t}');
+  replace(runner, '...patch.settings,atelierFlowResultTaskId:flowTaskId}',
+    '...patch.settings,atelierFlowResultTaskId:flowTaskId,atelierFlowReference:j.atelierFlowReference}');
+
+  const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  replace(flow, 'savedId, previousMediaId })', 'savedId, previousMediaId, referenceMediaId })');
+  replace(flow, 'files: [], chunks: [], submitted: false', 'files: [], referenceIds: [], imageUploads: new Set(), chunks: [], submitted: false');
+  replace(flow, "const file = new File(state.chunks, name, { type: mime }); state.chunks = []; state.files.push(file);",
+    "const file = new File(state.chunks, name, { type: mime }); state.chunks = []; state.files.push(file); state.referenceIds.push(referenceMediaId);");
+  replace(flow, 'if (state.files.length) {\n            const transfer = new DataTransfer();',
+    'if (kind !== "image" && state.files.length) {\n            const transfer = new DataTransfer();');
+  replace(flow, "    if (action === 'attach') {\n        const fileName",
+    `    const ingredientSelector = 'flow-ingredient-chip,flow-media-chip';
+    const imageReferenceCount = () => [...box.querySelectorAll(ingredientSelector)]
+        .filter(chip => !chip.parentElement?.closest(ingredientSelector)).length;
+    if (action === 'attach' && kind === 'image') {
+        const file = state.files[index];
+        if (!file) return {error:'找不到本次图片参考素材。'};
+        const count = imageReferenceCount();
+        if (count === index + 1) return {ok:true};
+        if (count !== index) return {error:'Flow 图片参考数量已变化，请检查网页草稿。'};
+
+        const savedMediaId = state.referenceIds[index];
+        const fileKey = value => norm(value).toLowerCase().replace(/[.](?:jpe?g|png|webp|gif|avif|bmp|tiff?)$/i,'');
+        const hasName = (item, expected) => [label(item),item.title,
+            ...String(item.innerText||'').split(String.fromCharCode(10))].some(value => fileKey(value) === expected);
+        const imageTiles = tiles().filter(tile => tile.querySelector('flow-image-tile'));
+        const sourceTile = savedMediaId && imageTiles.find(tile => mediaId(tile,tileMedia(tile)) === savedMediaId);
+        const titleKey = sourceTile ? fileKey(label(sourceTile)) : '';
+        const uniqueTitle = titleKey && imageTiles.filter(tile => fileKey(label(tile)) === titleKey).length === 1 ? titleKey : '';
+        const hasMediaId = item => {
+            if (!savedMediaId) return false;
+            return [item,...item.querySelectorAll('[data-media-id],[data-asset-id],img')].some(element => {
+                if (element.getAttribute('data-media-id') === savedMediaId || element.getAttribute('data-asset-id') === savedMediaId) return true;
+                try {
+                    const url = new URL(element.currentSrc || element.src || '',location.href);
+                    return [...url.searchParams.values(),...url.pathname.split('/')].includes(savedMediaId);
+                } catch { return false; }
+            });
+        };
+        const items = () => [...document.querySelectorAll('.cdk-overlay-pane button.asset-item')];
+        const addTrigger = () => box.querySelector('flow-add-menu button');
+        const chooseUnique = (list, matches) => {
+            const found = list.filter(matches);
+            return found.length === 1 ? found[0] : null;
+        };
+        const attached = () => imageReferenceCount() === index + 1;
+        const matchingItem = () => {
+            const available = items();
+            return chooseUnique(available,hasMediaId)
+                || (uniqueTitle && chooseUnique(available,item => hasName(item,uniqueTitle)))
+                || (state.imageUploads.has(index) && chooseUnique(available,item => hasName(item,fileKey(file.name))));
+        };
+        // Try the exact Flow media before re-uploading a result from this project.
+        if (savedMediaId && !state.imageUploads.has(index)) {
+            if (!items().length) addTrigger()?.click();
+            const existing = await until(matchingItem);
+            if (!existing && !attached()) {
+                const openPicker = items()[0]?.closest('.cdk-overlay-pane');
+                if (openPicker) document.querySelector('.cdk-overlay-backdrop')?.click();
+            }
+        }
+        if (!matchingItem() && !state.imageUploads.has(index) && !attached()) {
+            state.imageUploads.add(index);
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            for (const type of ['dragenter','dragover','drop'])
+                editor.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,composed:true,dataTransfer:transfer}));
+            if (await until(attached)) return {ok:true};
+        }
+        if (attached()) return {ok:true};
+        if (!items().length) addTrigger()?.click();
+        const item = await until(matchingItem);
+        if (!item) return {waiting:true,pending:'image-picker'};
+        if (!item.classList.contains('asset-item-active')) item.click();
+        const add = await until(() => {
+            if (attached()) return true;
+            const active = matchingItem();
+            const confirm = active?.closest('.cdk-overlay-pane')?.querySelector('button.detail-add-to-prompt-btn')
+                || document.querySelector('.cdk-overlay-pane button.detail-add-to-prompt-btn');
+            return active?.classList.contains('asset-item-active') && confirm && !confirm.disabled ? confirm : undefined;
+        });
+        if (add && add !== true) add.click();
+        return await until(attached) ? {ok:true} : {waiting:true,pending:'image-confirm'};
+    }
+    if (action === 'attach') {
+        const fileName`);
+  replace(flow, ": box.querySelectorAll('flow-ingredient-chip').length === state.files.length;",
+    ": (kind === 'image' ? imageReferenceCount() : box.querySelectorAll('flow-ingredient-chip').length) === state.files.length;");
+  replace(flow, 'for(const[r,o]of f.entries()){if(!/^(image|video)',
+    'for(const[r,input]of f.entries()){const o=input.blob||input,reference=input.receipt;if(!/^(image|video)');
+  replace(flow, 'await t("file",{mime:o.type,name:',
+    'await t("file",{mime:o.type,referenceMediaId:reference?.project===T?reference.mediaId:void 0,name:');
+
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · Flow 成品回传修复版', 'Atelier 1.2 · Flow 参考图修复版');
+  return [app, core, flow, runner, studio];
+}
+
+function waitForOriginalFlowProject() {
+  const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  const begin = flow.contents.indexOf("    if (action === 'begin' && location.href === 'about:blank')");
+  const end = flow.contents.indexOf("    const box = document.querySelector('flow-base-prompt-box');", begin);
+  if (begin < 0 || end < 0) throw new Error('找不到 Flow 项目地址检查。');
+  replace(flow, flow.contents.slice(begin, end), `    const flowOrigin = 'https://flow.google.com';
+    const pagePath = location.pathname.endsWith('/') ? location.pathname.slice(0,-1) : location.pathname;
+    const expectedPath = project.endsWith('/') ? project.slice(0,-1) : project;
+    const isExpectedProject = location.origin === flowOrigin && pagePath === expectedPath;
+    const hasNetworkError = ['chrome-error:','edge-error:'].includes(location.protocol) || location.href.startsWith('about:neterror')
+        || Boolean(document.querySelector('#main-frame-error .error-code'));
+    if (!isExpectedProject || hasNetworkError) {
+        if (location.origin === flowOrigin && !isExpectedProject && /^[/]project[/][a-z0-9_-]+$/i.test(pagePath))
+            return {error:'Flow 打开了不同的项目。请在内置浏览器选中目标项目后重试。'};
+        const pending = hasNetworkError ? 'network'
+            : location.origin === 'https://accounts.google.com' ? 'sign-in'
+            : location.origin === flowOrigin ? 'home' : 'loading';
+        if (action === 'begin') return {waiting:true,pending};
+        if (action === 'end') return {ok:true};
+        return {error:pending === 'network' ? 'Flow 项目连接中断。' : pending === 'sign-in' ? 'Flow 登录会话需要重新确认。'
+            : 'Flow 工作标签已离开原项目。'};
+    }
+`);
+  replace(flow, "if (!editor || !settings || !submit) return {waiting:true};",
+    "if (!editor || !settings || !submit) return {waiting:true,pending:'editor'};");
+  replace(flow, 'if(f.error)throw new Error(String(f.error));return f};e();let I=!1;for(let n=0;n<120&&!I;n++)e(),I=(await t("begin",{recoverOnly:A})).ok===!0,I||await h(250);if(!I)throw new Error("Flow 项目加载超时，请在内置浏览器检查登录状态。");',
+    `if(f?.error)throw new Error(String(f.error));
+  if(!f&&n!=="begin")throw new Error("Flow 工作标签没有响应。");
+  return f??{waiting:true,pending:"loading"};
+};e();
+const navigationErrors={
+  network:"Flow 项目连接失败，请先确认该项目能在内置浏览器打开。",
+  "sign-in":"Flow 工作标签停在 Google 登录页，请在内置浏览器确认登录后再生成。",
+  home:"Flow 工作标签停在首页，请在内置浏览器进入目标项目后再生成。",
+  editor:"Flow 已打开原项目，但生成面板加载超时，请刷新该项目后重试。",
+  loading:"Flow 工作标签加载超时，请确认内置浏览器能打开原项目。",
+};
+let retriedNavigation=false,openingDeadline=Date.now()+30_000,lastPending="loading";
+for(;;){
+  e();
+  const status=await t("begin",{recoverOnly:A});
+  if(status.ok===true)break;
+  lastPending=status.pending||"loading";
+  if(lastPending==="network"&&!retriedNavigation){
+    retriedNavigation=true;
+    s("Flow 连接中断，正在重新打开原项目");
+    await h(750);
+    e();
+    await m.navigate(u,_);
+    openingDeadline=Date.now()+20_000;
+  }
+  if(Date.now()>=openingDeadline)throw new Error(navigationErrors[lastPending]||navigationErrors.loading);
+  await h(250);
+}`);
+
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · Flow 参考图修复版', 'Atelier 1.2 · Flow 连接修复版');
+  return [flow, studio];
+}
+
+function addSketchFidelityControls() {
+  const overlay = assetRecord('useGenFullOverlayState-DqsfSLeL.js');
+  const panelSource = readFileSync(new URL('design-panel.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  function block(text, start, end) {
+    const first = text.indexOf(start);
+    const last = first < 0 ? -1 : text.indexOf(end, first + start.length);
+    if (last < 0) throw new Error('找不到草图渲染代码：' + start);
+    return text.slice(first, last);
+  }
+  const recipeStart = 'const atelierDesignRecipes = {';
+  replace(overlay,
+    block(overlay.contents, recipeStart, 'function atelierEditableOutputName('),
+    block(panelSource, recipeStart, 'function atelierDesignOutput('));
+  const promptStart = 'function atelierDesignPrompt(';
+  const promptEnd = 'function atelierDesignPalette(';
+  replace(overlay, block(overlay.contents, promptStart, promptEnd), block(panelSource, promptStart, promptEnd));
+  const modelPickerStart = '  const modelPicker = h(';
+  replace(overlay,
+    block(overlay.contents, "  const modify = select('修改方式'", modelPickerStart),
+    block(panelSource, '  const modifyRecipe = ', modelPickerStart));
+  replace(overlay, ' ? view : modify,\n        ...generationSettings,',
+    ' ? view : modify,\n        sketchFidelity,\n        ...generationSettings,');
+
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · Flow 连接修复版', 'Atelier 1.2 · 草图保形渲染版');
+  return [overlay, studio];
+}
+
+function recoverBrowserDisplayAndFlowTimeout() {
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  const start = studio.contents.indexOf('function mee(e){');
+  const end = studio.contents.indexOf('function pee(e,t){', start);
+  if (start < 0 || end < 0) throw new Error('找不到浏览器遮挡检查。');
+  replace(studio, studio.contents.slice(start, end), `function mee(doc,viewport){
+  if(!viewport)return false;
+  const view=viewport.getBoundingClientRect();
+  return Array.from(doc.querySelectorAll(cw)).some(overlay=>{
+    if(overlay.contains(viewport)||overlay.tagName==="DIALOG"&&!overlay.hasAttribute("open")||
+       overlay.closest('[hidden], [inert], [aria-hidden="true"]'))return false;
+    const style=doc.defaultView.getComputedStyle(overlay);
+    if(style.visibility!=="visible"||style.opacity==="0"||!overlay.getClientRects().length)return false;
+    if(overlay.checkVisibility?.({opacityProperty:true,visibilityProperty:true,contentVisibilityAuto:true})===false)return false;
+    const area=overlay.getBoundingClientRect();
+    return area.right>view.left&&area.left<view.right&&area.bottom>view.top&&area.top<view.bottom;
+  });
+}`);
+  replace(studio, 'c=null,l="",d;const f=g=>(s=g,i++,a||',
+    'c=null,l="",d,recoveryVersion=0,shownVersion=0;const f=(g,resync=false)=>(s=g,resync&&recoveryVersion++,i++,a||');
+  replace(studio, 'if(h===i&&(!r&&d!==w.occluded&&(await e.setOcclusion(w.occluded),d=w.occluded),h===i&&b&&w.bounds))',
+    'const version=recoveryVersion,forceShow=Boolean(b&&version!==shownVersion);if(h===i&&(!r&&(d!==w.occluded||forceShow)&&(await e.setOcclusion(w.occluded),d=w.occluded),h===i&&b&&w.bounds))');
+  replace(studio, 'if(l!==x&&(await e.setBounds(b,y),l=x)', 'if((l!==x||forceShow)&&(await e.setBounds(b,y),l=x)');
+  replace(studio, 'c!==b&&(await e.show(b),c=b)}}while',
+    '(c!==b||forceShow)&&(await e.show(b),c=b,shownVersion=version)}}while');
+  replace(studio, 'const me=m.useCallback(()=>{const Y=C.current.find(Ce=>Ce.id===X.current)',
+    'const me=m.useCallback((resync=false)=>{const Y=C.current.find(Ce=>Ce.id===X.current)');
+  replace(studio, 'P=b||mee(document),oe=!P&&he?', 'P=b||mee(document,pe),oe=!P&&he?');
+  replace(studio, 'ge?.present({id:he,bounds:oe,occluded:P}).catch', 'ge?.present({id:he,bounds:oe,occluded:P},resync).catch');
+  replace(studio, 'm.useLayoutEffect(()=>{me()},[S,$,O?.status,me]),m.useEffect(()=>{if(!w||!O?.url',
+    `m.useLayoutEffect(()=>{me()},[S,$,O?.status,me]),
+m.useEffect(()=>{
+  if(!w||!O?.created||!O.url||O.status==="error")return;
+  const restore=()=>{if(document.visibilityState!=="hidden")me(true)};
+  restore();
+  window.addEventListener("focus",restore);
+  document.addEventListener("visibilitychange",restore);
+  return ()=>{
+    window.removeEventListener("focus",restore);
+    document.removeEventListener("visibilitychange",restore);
+  };
+},[w,O?.id,O?.created,O?.status,me]),
+m.useEffect(()=>{if(!w||!O?.url`);
+  replace(studio, 'Atelier 1.2 · 草图保形渲染版', 'Atelier 1.2 · 浏览器显示修复版');
+
+  const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  replace(flow, 'const t=async(n,g={})=>{const f=await m.evaluate(u,', 'const t=async(n,g={})=>{let f;try{f=await m.evaluate(u,');
+  replace(flow, 'action:n,...g})})`);if(f?.error)', 'action:n,...g})})`);' + `}catch(error){
+  if(!/page evaluation timeout|timed out waiting on channel/i.test(String(error)))throw error;
+  if(n==="begin")return {waiting:true,pending:"bridge"};
+  const stage={settings:"确认生成设置",chunk:"传送参考素材",file:"传送参考素材",fill:"填写提示词",attach:"添加参考图",submit:"确认提交按钮",recover:"查找已有成品",result:"等待生成结果",download:"下载成品",read:"回传成品"};
+  const step=stage[n]||"执行网页操作";
+  throw new Error("Flow 后台网页在"+step+"时没有响应。"+(!D&&!A?" 本次生成尚未提交。":""));
+}if(f?.error)`);
+  replace(flow, '  network:"Flow 项目连接失败，请先确认该项目能在内置浏览器打开。",',
+    '  network:"Flow 项目连接失败，请先确认该项目能在内置浏览器打开。",\n  bridge:"Flow 后台网页加载时没有响应，本次生成尚未提交。请先确认项目网页能正常显示。",');
+  replace(flow, 'if(lastPending==="network"&&!retriedNavigation){',
+    'if((lastPending==="network"||lastPending==="bridge")&&!retriedNavigation){');
+  return [studio, flow];
+}
+
+function restoreOriginalOutputDelivery() {
+  const app = assetRecord('App-sGdcAbM1.js');
+  replace(app, 'function finalizeAtelierEditableOutputs(nodes,history){', `function atelierOriginalDataUrl(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result));
+    reader.onerror=()=>reject(reader.error||new Error("原图读取失败"));
+    reader.readAsDataURL(blob);
+  });
+}
+function atelierOriginalFileExtension(url){
+  const type=String(url).match(/^data:image[/]([a-z0-9+.-]+)/i)?.[1]?.toLowerCase();
+  if(type==="jpeg")return "jpg";
+  if(type&&["jpg","png","webp","gif","avif","bmp","tiff"].includes(type))return type;
+  try{return new URL(url).pathname.split(".").at(-1).match(/^(?:jpe?g|png|webp|gif|avif|bmp|tiff)$/i)?.[0]||"png";}catch{return "png";}
+}
+async function atelierOriginalImage(node,item,index,allowDirect=true){
+  const settings=node?.settings??{};
+  const selectedIndex=index??item?.selectedIndices?.[0]??item?.selectedMjImageIndex??0;
+  const indexed=node?._previewMjAssetIds?.[selectedIndex]??settings._mjAssetIds?.[selectedIndex]??item?._mjAssetIds?.[selectedIndex];
+  const single=selectedIndex===0||(node?.type==="input-image"&&!indexed);
+  const id=String(indexed||(single&&(item?._assetId||node?._contentAssetId||settings._localCacheAssetId||settings._contentAssetId||settings._assetId))||"").trim();
+  const explicitRemote=(node&&es(node,selectedIndex))||(single&&(settings.editImageCommittedOssRemote||settings.previewOssRemoteUrl||settings._ossRemoteUrl||item?._ossRemoteUrl||item?.originalUrl))||"";
+  const remote=typeof explicitRemote==="string"&&/^https?:[/][/]/i.test(explicitRemote)
+    &&explicitRemote!==item?.thumbnailUrl&&explicitRemote!==settings._ossThumbnailUrl
+    &&!/(?:[/]thumbnails?[/]|[/]preview_)/i.test(explicitRemote)?explicitRemote:"";
+  if(id){
+    const {readLocalOriginalAssetBlob}=await import("./main-xkQ69z1P.js").then(module=>module.m1);
+    const blob=await readLocalOriginalAssetBlob(id,remote,{allowPreviewFallback:false,exactAssetId:true});
+    if(blob?.size)return {url:await atelierOriginalDataUrl(blob),assetId:id};
+  }
+  if(remote)return {url:remote,assetId:id||undefined};
+  const raw=item?.url||node?.content||"";
+  const isPreview=raw===item?.thumbnailUrl||raw===item?._ossThumbnailUrl||raw===node?.thumbnailUrl
+    ||raw===settings._canvasDisplayPreviewUrl||raw===settings.editImageCommittedPreview||settings._useCanvasPreviewDisplay
+    ||/(?:^|[/])(?:preview_|thumbnail|thumbs?[/])/i.test(raw);
+  if(allowDirect&&!id&&!isPreview&&raw){
+    if(Rt.isContentRef(raw)){
+      await Rt.init();
+      const content=await Rt.get(Rt.extractId(raw));
+      if(content)return {url:content};
+    }else return {url:raw};
+  }
+  throw new Error("找不到可读取的原图，发送已停止。");
+}
+function atelierWithOriginalNode(node,original){
+  const settings={...node.settings,mediaType:"image",_useCanvasPreviewDisplay:false,_canvasDisplayPreviewUrl:void 0};
+  if(original.assetId)Object.assign(settings,{_assetId:original.assetId,_contentAssetId:original.assetId,_localCacheAssetId:original.assetId});
+  if(original.url.startsWith("data:"))Object.assign(settings,{_globalOssUrlOnly:false,_ossRemoteUrl:void 0});
+  return {...node,content:original.url,_contentAssetId:original.assetId||node._contentAssetId,settings};
+}
+function atelierIsImageItem(item){
+  return Boolean(item&&item.type!=="video"&&item.type!=="audio"&&item.type!=="file");
+}
+async function atelierOriginalPreviewItems(item){
+  const urls=item.selectedUrls?.length?item.selectedUrls:[item.url];
+  return Promise.all(urls.map((url,i)=>atelierOriginalImage(item.sourceNode,{...item,url},item.selectedIndices?.[i]??i)));
+}
+function atelierBoundCompletedPreviews(nodes,history){
+  const pending=new Map(nodes.filter(node=>node.type==="preview"&&node.settings?.atelierEditableOutput?.requiresFlowResult
+    &&!node.settings?.atelierFlowResultTaskId&&!node.content).map(node=>[node.id,node]));
+  const matches=new Map();
+  for(const entry of history){
+    const node=pending.get(entry.targetPreviewId);
+    if(!node||matches.has(node.id)||entry.type!=="image"||entry.sourceNodeId!==node.settings.atelierEditableOutput.sourceId)continue;
+    matches.set(node.id,entry);
+  }
+  return [...matches.values()].filter(entry=>entry.status==="completed"&&(entry._assetId||entry._ossRemoteUrl||entry.originalUrl));
+}
+function atelierRestoreBoundPreviews(nodes,history,recovered){
+  const byTarget=new Map(atelierBoundCompletedPreviews(nodes,history).map(entry=>[entry.targetPreviewId,entry]));
+  let changed=false;
+  const prepared=nodes.map(node=>{
+    const result=recovered.get(node.id),entry=byTarget.get(node.id);
+    if(!result||result.taskId!==entry?.id)return node;
+    changed=true;
+    return {...node,content:result.media.url,_contentAssetId:result.media.assetId,previewType:"image",isGenerating:false,errorMsg:void 0,settings:{
+      ...node.settings,isGenerating:false,_localCacheAssetId:result.media.assetId,
+      atelierFlowResultTaskId:entry.id,atelierFlowReference:entry.flowResultReceipt,
+    }};
+  });
+  return changed?finalizeAtelierEditableOutputs(prepared,history):nodes;
+}
+function finalizeAtelierEditableOutputs(nodes,history){`);
+  replace(app, '[currentNodes,t,e,n]),r}function v2e()',
+    `[currentNodes,t,e,n]),d.useEffect(()=>{
+  const pending=atelierBoundCompletedPreviews(currentNodes,e);
+  if(!pending.length)return;
+  let cancelled=false;
+  Promise.all(pending.map(async entry=>{
+    try{return [entry.targetPreviewId,{taskId:entry.id,media:await atelierOriginalImage(null,entry,0,false)}];}
+    catch{return null;}
+  })).then(results=>{
+    if(cancelled)return;
+    const recovered=new Map(results.filter(Boolean));
+    if(recovered.size)n(nodes=>atelierRestoreBoundPreviews(nodes,e,recovered));
+  });
+  return ()=>{cancelled=true;};
+},[currentNodes,e,n]),r}function v2e()`);
+
+  const inputStart = app.contents.indexOf('Wje=({view:');
+  const inputEnd = app.contents.indexOf('function MBe(', inputStart);
+  const inputBefore = app.contents.slice(inputStart, inputEnd);
+  const input = { contents: inputBefore };
+  replace(input, 'if(W?.content){const z=W.content.includes("video")||W.content.includes(".mp4"),',
+    'if(W){const z=W.settings?.mediaType==="video"||String(W.content||"").includes("video")||String(W.content||"").includes(".mp4"),');
+  replace(input, 'let ee=W.content;if(Rt.isContentRef(ee))', 'let ee=W.content||"";if(Rt.isContentRef(ee))');
+  replace(input, 'te=X(W)[0]||J(W)||"",V=re(W),K=!!te||ae(W)||q(V)?"":ue(W)||"",Q=te||V||ee,se=',
+    'original=L?await atelierOriginalImage(W):null,te=X(W)[0]||J(W)||"",V=re(W),K=original?"":!!te||ae(W)||q(V)?"":ue(W)||"",Q=original?.url||te||V||ee,se=');
+  replace(input, 'seededPreview:se,name:Y,isImage:L,isVideo:z,mimeType:j', 'seededPreview:se,name:Y,isImage:L,isVideo:z,mimeType:original?.url.match(/^data:([^;]+)/)?.[1]||j');
+  replace(input, 'console.error("[InputImageContextMenu] 发送到对话失败:",X),l(',
+    'console.error("[InputImageContextMenu] 发送到对话失败:",X),w?.(X.message||String(X)),l(');
+  replace(input, 'let L=W.content;if(Rt.isContentRef(L))', 'let L=H?W.content:(await atelierOriginalImage(W)).url;if(Rt.isContentRef(L))');
+  replace(input, 'const G=W.settings?._assetId;if(G){', 'const G=H?W.settings?._assetId:void 0;if(G){');
+  replace(input, 'let j,Y;try{const{OSS_REMOTE_URL_SETTING_KEY:', `if(L==="image"){
+  try{const original=await atelierOriginalImage(W);x?.({url:original.url,originalUrl:original.url,name:(W.nodeName||"图片")+"."+atelierOriginalFileExtension(original.url),type:L,assetId:original.assetId});}
+  catch(error){w?.(error.message||String(error));}
+  _();return;
+}let j,Y;try{const{OSS_REMOTE_URL_SETTING_KEY:`);
+  replace(input, 'onClick:()=>{B6(O),_()}', 'onClick:async()=>{try{const original=await atelierOriginalImage(O);B6(atelierWithOriginalNode(O,original));}catch(error){w?.(error.message||String(error));}_()}');
+  replace(input, 'onClick:()=>{O&&C({kind:"nodes",nodes:[O]}),_()}',
+    'onClick:async()=>{try{if(O){const selected=H||O.settings?.mediaType==="audio"?O:atelierWithOriginalNode(O,await atelierOriginalImage(O));C({kind:"nodes",nodes:[selected]});}}catch(error){w?.(error.message||String(error));}_()}');
+  replace(app, inputBefore, input.contents);
+
+  const previewStart = app.contents.indexOf('Hje=({documentSession:');
+  const previewEnd = app.contents.indexOf('Vje=({', previewStart);
+  const previewBefore = app.contents.slice(previewStart, previewEnd);
+  const preview = { contents: previewBefore };
+  replace(preview, 'const Re=await ye({sourceUrl:be,assetId:He,', 'const original=atelierIsImageItem(K)?(await atelierOriginalPreviewItems(K))[0]:null;const Re=await ye({sourceUrl:original?.url||be,assetId:original?void 0:He,');
+  replace(preview, 'console.error("[PreviewContextMenu] 发送到对话失败:",ye),', 'console.error("[PreviewContextMenu] 发送到对话失败:",ye),I?.(ye.message||String(ye)),');
+  replace(preview, 'const se=G(),ie=K.sourceNode,', `if(atelierIsImageItem(K)){
+  const originals=await atelierOriginalPreviewItems(K);
+  await AI(await Promise.all(originals.map(async(original,index)=>({
+    url:/^https?:[/][/]/i.test(original.url)&&!original.assetId?original.url:await L(original.url),
+    name:"Preview-"+Date.now()+"-"+(index+1)+"."+atelierOriginalFileExtension(original.url),annotation:(G()||K.prompt||"").trim()||void 0,
+  }))));
+  E("已发送 "+originals.length+" 个原图到 Eagle");ae();return;
+}const se=G(),ie=K.sourceNode,`);
+  replace(preview, 'J=async K=>{const Q=K.sourceNode,',
+    'J=async K=>{if(atelierIsImageItem(K))return (await atelierOriginalPreviewItems(K))[0].url;const Q=K.sourceNode,');
+  replace(preview, 'const Q=K.type==="video"?"video":K.type==="audio"?"audio":"image",se=Q==="video"?"mp4":Q==="audio"?"mp3":"png",ie=Q==="image"&&await J(K)||K.url;',
+    `let original;try{if(atelierIsImageItem(K))original=(await atelierOriginalPreviewItems(K))[0];}catch(error){I?.(error.message||String(error));ae();return;}
+const Q=K.type==="video"?"video":K.type==="audio"?"audio":"image",se=Q==="video"?"mp4":Q==="audio"?"mp3":atelierOriginalFileExtension(original?.url),ie=original?.url||K.url;`);
+  replace(preview, 'type:Q,assetId:nd(K.sourceNode)}),ae()};return m.jsxs',
+    'type:Q,assetId:original?.assetId||nd(K.sourceNode)}),ae()};return m.jsxs');
+  replace(preview, 'onClick:()=>{const K=t.item;K&&A({kind:"preview",...K,assetId:K._assetId}),ae()}',
+    `onClick:async()=>{const K=t.item;try{if(K){const original=atelierIsImageItem(K)?await atelierOriginalPreviewItems(K):null;
+  A(original?{kind:"preview",...K,url:original[0].url,originalUrl:original[0].url,selectedUrls:original.map(media=>media.url),assetId:original[0].assetId}:{kind:"preview",...K,assetId:K._assetId});}
+}catch(error){I?.(error.message||String(error));}ae()}`);
+  replace(preview, 'let xe=K.selectedUrls||[K.url];const be=xe.length;',
+    `if(atelierIsImageItem(K)){
+  try{
+    const originals=await atelierOriginalPreviewItems(K);
+    const columns=Math.ceil(Math.sqrt(originals.length)),left=Q?Q.x+Q.width+20:i.x+100,top=Q?Q.y:i.y+100;
+    const created=originals.map((media,index)=>atelierWithOriginalNode({id:g(),type:"input-image",x:left+index%columns*330,y:top+Math.floor(index/columns)*330,width:250,height:250,prompt:"",nodeName:Q?.nodeName||"图片"},media));
+    f(nodes=>[...nodes,...created]);
+  }catch(error){I?.(error.message||String(error));}
+  ae();return;
+}let xe=K.selectedUrls||[K.url];const be=xe.length;`);
+  replace(app, previewBefore, preview.contents);
+
+  const historyStart = app.contents.indexOf('Vje=({onRememberResult:');
+  const historyEnd = app.contents.indexOf('Wje=({', historyStart);
+  const historyBefore = app.contents.slice(historyStart, historyEnd);
+  const historyMenu = { contents: historyBefore };
+  replace(historyMenu, 'const F=t.item;if(!F)return;const H=String(F._assetId||F.id||"").trim()||void 0,U=String(F.url||"").trim();',
+    `const F=t.item;if(!F)return;let original;
+if(F.type==="image")try{original=await atelierOriginalImage(null,F);}catch(error){v?.(error.message||String(error));I();return;}
+const H=original?void 0:String(F._assetId||F.id||"").trim()||void 0,U=String(original?.url||F.url||"").trim();`);
+  replace(historyMenu, 'const $=[];if(F.mjImages&&F.mjImages.length>0)',
+    `if(F.type==="image"){
+  const images=F.mjImages?.length||1;
+  const originals=await Promise.all(Array.from({length:images},(_,index)=>atelierOriginalImage(null,{...F,url:F.mjImages?.[index]||F.url},index)));
+  await AI(await Promise.all(originals.map(async(media,index)=>({url:await R(media.url,void 0),name:"Generated-"+F.id+"-"+(index+1)+"."+atelierOriginalFileExtension(media.url),annotation:(F.prompt||F.positivePrompt||"").trim()||void 0}))));
+  y("已发送 "+images+" 个原图到 Eagle");I();return;
+}const $=[];if(F.mjImages&&F.mjImages.length>0)`);
+  replace(historyMenu, 'const H=await N(F);if(!H)return;',
+    'let H;try{H=F.type==="image"?(await atelierOriginalImage(null,F)).url:await N(F);}catch(error){v?.(error.message||String(error));I();return;}if(!H)return;');
+  replace(historyMenu, 'onClick:()=>{$6(t.item),I()}',
+    'onClick:async()=>{try{const item=t.item,original=await atelierOriginalImage(null,item);$6({...item,url:original.url,originalUrl:original.url});}catch(error){v?.(error.message||String(error));}I()}');
+  replace(app, historyBefore, historyMenu.contents);
+  app.contents += '\nexport { atelierOriginalImage };\n';
+
+  const core = assetRecord('CoreNodesGroup-Bb3jSNIi.js');
+  core.contents += '\nimport { atelierOriginalImage } from "./App-sGdcAbM1.js";\n';
+  replace(core, 'Ht=async()=>{const l=Q.begin();if(l.valid())try{',
+    `atelierPreviewOriginals=async()=>{
+  const thumbnails=yt?ue:[de];
+  return Promise.all(thumbnails.map((url,index)=>atelierOriginalImage(e,{url},yt?index:Fn)));
+},Ht=async()=>{const l=Q.begin();if(l.valid())try{
+  if(!st&&!Zt){
+    const originals=await atelierPreviewOriginals();
+    if(!l.valid())return;
+    await Gd({node:e,isMultiImage:yt,referencedPreviewIndex:Fn,previewMjImages:originals.map(item=>item.url),allPreviewImages:originals.map(item=>item.url),primaryPreviewUrl:originals[yt?Math.min(Fn,originals.length-1):0]?.url,generateId:_},l);
+    return;
+  }`);
+  replace(core, 'primaryPreviewUrl:de,upstreamGen:d,generateId:_},l)}finally{l.finish()}},vo=',
+    'primaryPreviewUrl:de,upstreamGen:d,generateId:_},l)}catch(error){if(l.valid())console.warn(error);}finally{l.finish()}},vo=');
+  replace(core, 'const l=Q.begin();if(!l.valid())return;const x=A.filter(b=>b.from===e.id)',
+    `const l=Q.begin();if(!l.valid())return;
+let originals;
+try{originals=!st&&!Zt?await atelierPreviewOriginals():null;}catch(error){if(l.valid())console.warn(error);l.finish();return;}
+if(!l.valid()){l.finish();return;}
+const x=A.filter(b=>b.from===e.id)`);
+  replace(core, 'await $d({targetId:b,primaryUrl:de,images:ue,isMultiImage:yt}',
+    'await $d({targetId:b,primaryUrl:originals?.[yt?Math.min(Fn,originals.length-1):0]?.url||de,images:originals?originals.map(item=>item.url):ue,isMultiImage:yt}');
+  replace(core, 'try{await Fd({primaryPreviewUrl:de,assetId:x,isAudio:!!Zt,isVideo:!!st,generateId:_},{valid:l.valid,setChatFiles:g,setIsChatOpen:w})}finally{l.finish()}',
+    'try{const original=!st&&!Zt?await atelierOriginalImage(e,{url:de},Fn):null;if(l.valid())await Fd({primaryPreviewUrl:original?.url||de,assetId:original?void 0:x,isAudio:!!Zt,isVideo:!!st,generateId:_},{valid:l.valid,setChatFiles:g,setIsChatOpen:w})}catch(error){if(l.valid())console.warn(error);}finally{l.finish()}');
+
+  const overlay = assetRecord('useGenFullOverlayState-DqsfSLeL.js');
+  const placementStart = overlay.contents.indexOf('function atelierDesignOutput(');
+  const placementEnd = overlay.contents.indexOf('function atelierDesignValue(', placementStart);
+  replace(overlay, overlay.contents.slice(placementStart, placementEnd), `import{bm as atelierNativeImageCardSize}from"./main-xkQ69z1P.js";
+function atelierDesignOutput(source, nodes, count, requestedRatio) {
+  const [ratioWidth,ratioHeight]=String(requestedRatio||"").split(":").map(Number);
+  const card=atelierNativeImageCardSize(ratioWidth,ratioHeight);
+  const columns=count>4?3:Math.min(count,2);
+  const stepX=card.width+48,stepY=card.height+48;
+  const width=columns*stepX,height=Math.ceil(count/columns)*stepY;
+  const y=source.y;
+  let x=source.x+source.width+80;
+  const neighbors=nodes.filter(node=>node.y<y+height&&node.y+node.height>y).sort((left,right)=>left.x-right.x);
+  for(const node of neighbors){
+    if(node.x>=x+width)break;
+    if(node.x+node.width+42>x)x=node.x+node.width+42;
+  }
+  return {x,y,columns,stepX,stepY,card};
+}
+function atelierDesignTile(layout,index){
+  return {x:layout.x+index%layout.columns*layout.stepX,y:layout.y+Math.floor(index/layout.columns)*layout.stepY};
+}
+
+`);
+  replace(overlay, 'atelierDesignOutput(me,O,qe),requiresFlowResult:', 'atelierDesignOutput(me,O,qe,we.ratio),requiresFlowResult:');
+  replace(overlay, 'V.width=designPlacement?.size??400,V.height=designPlacement?.size??400',
+    'V.width=designPlacement?.card.width??400,V.height=designPlacement?.card.height??400');
+  replace(overlay, 'w.width=design.size;w.height=design.size;', 'w.width=design.card.width;w.height=design.card.height;');
+
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · 浏览器显示修复版', 'Atelier 1.2 · 原图回传修复版');
+  return [app, core, overlay, studio];
+}
+
+function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   const patchIndex = sections.findIndex(section => section.name === previousSections[0]);
   const tail = sections.slice(patchIndex);
   if (patchIndex < 1 || tail.map(section => section.name).join(',') !== previousSections.join(',')) {
@@ -745,6 +1353,7 @@ function collectCompactAssets(previousSections) {
     'MultiAngleController-BNKiNeUG.js',
     'StudioRoot-avsB3omU.js',
     'useGenFullOverlayState-DqsfSLeL.js',
+    ...additionalActiveAssets,
   ].map(assetRecord);
   const indexedPointers = new Set(assets.map(asset => asset.record + 16));
   const start = tail[0];
@@ -761,9 +1370,17 @@ function collectCompactAssets(previousSections) {
   return { assets, patchIndex, start, removedBytes: endOffset - start.offset };
 }
 
-const compact = restoreDesignImageNodes || fitModifyPanel ? collectCompactAssets(['.adpack'])
+const compact = repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js'])
+  : isolateFlowResults ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js'])
+  : restoreDesignImageNodes || fitModifyPanel ? collectCompactAssets(['.adpack'])
   : compactBuild ? collectCompactAssets(['.adprev', '.adview', '.adguard']) : null;
-const changedAssets = fitModifyPanel ? fitModifyPanelToControls()
+const changedAssets = repairOriginalOutputs ? restoreOriginalOutputDelivery()
+  : repairBrowserDisplay ? recoverBrowserDisplayAndFlowTimeout()
+  : sketchFidelity ? addSketchFidelityControls()
+  : repairFlowNavigation ? waitForOriginalFlowProject()
+  : repairFlowReferences ? fixFlowDesignReferences()
+  : isolateFlowResults ? bindFlowResultsToTheirRuns()
+  : fitModifyPanel ? fitModifyPanelToControls()
   : restoreDesignImageNodes ? useNativeDesignImageNodes() : [];
 const replacements = new Map(changedAssets.map(asset => [asset.record, asset.contents]));
 const assets = compact ? [...compact.assets, ...changedAssets.filter(asset =>

@@ -35,12 +35,25 @@ for (const [, , yaw, pitch] of atelierViewPoints) {
 }
 const atelierDesignRecipes = {
   'clean': ['清理线稿', '将 @1 整理为清晰细致的黑白线稿。清除纸张底色、阴影、折痕和桌面，使用纯白背景，精确保留轮廓、结构比例、设计细节和原有相机。'],
-  'color': ['草图上色', '为 @1 按部件填充干净、均匀的设计色块。保留原线稿轮廓和细线、产品比例及白色背景。'],
-  'render': ['草图渲染', '将 @1 渲染为工业设计产品图，保留造型、比例、关键构件与视角，以干净影棚光呈现写实材质。'],
+  'render': ['草图渲染', '沿着 @1 的线稿边界，将草图渲染为一张写实的工业设计产品图。@1 是唯一的造型、视角与构图依据。'],
   'material': ['应用材质', '将附加参考图中的颜色、纹理和表面工艺应用到 @1 的指定部件。保持主体几何、装配关系及其构图。只借用附图的材质特征。'],
   'cmf': ['CMF 四宫格', '生成一个 2×2 的 CMF 评审图。四格保持 @1 的同一设计、尺寸、角度和构图，均衡排列且无遮挡，分别展示四套配色、材质与表面处理组合。用附加参考图作为材质板。'],
   'custom': ['自由修改', '根据修改要求编辑 @1，并保留未指定改动的设计特征。'],
 };
+
+const atelierSketchFidelityOptions = {
+  strict: ['严格保形', '保留 @1 的完整外轮廓、长宽高比例、相机透视、可见面和画面中的主体位置。逐一对齐原草图的部件边界、尺寸与相对位置，保留原有开口、间隙、接缝和底座轮廓。只改变颜色、材质、表面工艺和光照，禁止增删部件、补造孔位、移动开口、改变倒角或重新设计。画幅不同时，在主体周围留白并保留完整轮廓。'],
+  refine: ['轻微润饰', '保留 @1 的主轮廓、整体比例、相机透视、构图和部件布局。可轻微整理草图中过渡不清的边缘和倒角，保留开口、底座等主要结构和原有部件数量。'],
+};
+
+function atelierModifyRecipe(recipe) {
+  if (recipe === 'color') return 'render';
+  return Object.hasOwn(atelierDesignRecipes, recipe) ? recipe : 'clean';
+}
+
+function atelierSketchFidelity(value) {
+  return Object.hasOwn(atelierSketchFidelityOptions, value) ? value : 'strict';
+}
 
 function atelierDesignOutput(source, nodes, count) {
   const columns = count > 4 ? 3 : Math.min(count, 2);
@@ -342,6 +355,16 @@ function atelierDesignDirection(x, y) {
 
 function atelierDesignPrompt(state, notes, refs) {
   const hold = notes.trim();
+  if (state.kind === 'modify' && atelierModifyRecipe(state.recipe) === 'render') {
+    const [, constraints] = atelierSketchFidelityOptions[atelierSketchFidelity(state.sketchFidelity)];
+    return [
+      atelierDesignRecipes.render[1],
+      refs > 1 ? '按节点缩略图的顺序使用参考图。@1 决定结构；其余参考图只提供配色、材质、纹理和表面工艺，禁止借用它们的结构、部件、标识、视角或构图。' : '',
+      hold ? '渲染补充要求：' + hold : '',
+      '优先遵守以下保形要求：' + constraints,
+      '出图前对照 @1 的外轮廓、关键构件和位置。输出单张完整产品图。',
+    ].filter(Boolean).join('\n');
+  }
   let prompt;
   if (state.kind === 'variation' && state.mode !== 'color') {
     const x = atelierDesignValue(state.x, -100, 100);
@@ -356,7 +379,7 @@ function atelierDesignPrompt(state, notes, refs) {
   } else if (state.kind === 'view') {
     prompt = '围绕 @1 中的主体重新摆放相机并生成一张完整视图。保留产品身份、比例、结构、部件布局、材质、色彩、标识与影棚风格。依据可见结构推断遮挡面，为未观察到的部件保持与原设计一致的设计语言。';
   } else {
-    prompt = (atelierDesignRecipes[state.recipe] || atelierDesignRecipes.clean)[1];
+    prompt = atelierDesignRecipes[atelierModifyRecipe(state.recipe)][1];
   }
   const referenceGuide = refs > 1 ? '输入按 @1 到 @' + refs + ' 编号，@1 是设计主体，其余图片按要求提供参考。' : '';
   return [prompt, referenceGuide, hold ? '具体要求：' + hold : ''].filter(Boolean).join('\n');
@@ -664,9 +687,15 @@ function AtelierDesignPanel({ node, nodes, refs, thumbs, history, models = [], c
     viewMode === 'series' ? h('p', { className: 'ad-empty', children: '正面、右侧、背面、左侧' }, 'series') : null,
   ] });
 
-  const modify = select('修改方式', state.recipe || 'clean',
+  const modifyRecipe = atelierModifyRecipe(state.recipe);
+  const modify = select('修改方式', modifyRecipe,
     Object.entries(atelierDesignRecipes).map(([id, [label]]) => [id, label]),
     (recipe) => updateDesign({ recipe }));
+  const sketchFidelity = state.kind === 'modify' && modifyRecipe === 'render'
+    ? select('保形程度', atelierSketchFidelity(state.sketchFidelity),
+      Object.entries(atelierSketchFidelityOptions).map(([id, [label]]) => [id, label]),
+      (value) => updateDesign({ sketchFidelity: value }))
+    : null;
   const modelPicker = h('div', {
     className: 'ad-field ad-model-field ad-interactive',
     children: [
@@ -727,6 +756,7 @@ function AtelierDesignPanel({ node, nodes, refs, thumbs, history, models = [], c
         isFreeView ? null : referenceStrip,
         state.kind === 'variation' ? buttons('变体模式', state.mode || 'form', [['form', '造型'], ['color', '配色']], (mode) => updateDesign({ mode })) : null,
         state.kind === 'variation' ? state.mode === 'color' ? color : form : state.kind === 'view' ? view : modify,
+        sketchFidelity,
         isFreeView ? h('details', {
           className: 'ad-orbit-settings ad-interactive', children: [
             h('summary', { children: '生成设置' }, 'summary'),

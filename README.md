@@ -2,15 +2,24 @@
 
 ## 下载 Windows 版
 
-**当前版本 `v1.2.0` · 修改节点布局修复版**
+**当前版本 `v1.2.1` · 原图回传修复版**
 
-[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.0/Atelier_V1.2_.exe)
+[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.1/Atelier-v1.2.1-Windows.exe)
 · [查看 GitHub 最新发布](https://github.com/Dinooon/Atelier-/releases/latest)
 · [查看历史版本](https://github.com/Dinooon/Atelier-/releases)
 
 更新时，先关闭正在运行的 Atelier，再打开下载的新版 EXE。可以保留旧版 EXE，方便切回。
 
 ## 更新记录
+
+### [v1.2.1 · 原图回传修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.1)
+
+2026 年 12 月 2 日
+
+- 恢复历史中已完成但未显示到画布的 Flow 成品。新输出只接收本次任务的图片，生成动画不再显示上一轮成品。
+- 发送到 Eagle、对话、画布、素材库或 Photoshop 时读取原图。生成占位框按所选比例创建。
+- 改善内置浏览器切回时的网页显示，并区分 Flow 项目加载、连接中断和操作超时。对同一 Flow 项目中的已知成品优先复用素材 ID。
+- 草图渲染新增「严格保形」和「轻微润饰」，并移除「草图上色」。
 
 ### [v1.2.0 · 修改节点布局修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.0)
 
