@@ -20,13 +20,15 @@ const repairFlowNavigation = args[0] === '--repair-flow-navigation';
 const sketchFidelity = args[0] === '--sketch-fidelity';
 const repairBrowserDisplay = args[0] === '--repair-browser-display';
 const repairOriginalOutputs = args[0] === '--original-outputs';
-if (repairDesignDisplay || editableDesignOutputs || polishDesignOutputs || fastCodexOutput || nativeAnglePanel || mergeDesignText || compactBuild || repairFlowChannel || restoreDesignImageNodes || fitModifyPanel || isolateFlowResults || repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs) args.shift();
+const repairFlowUpload = args[0] === '--flow-upload';
+if (repairDesignDisplay || editableDesignOutputs || polishDesignOutputs || fastCodexOutput || nativeAnglePanel || mergeDesignText || compactBuild || repairFlowChannel || restoreDesignImageNodes || fitModifyPanel || isolateFlowResults || repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs || repairFlowUpload) args.shift();
 const [input, output, ...extra] = args;
 if (!input || extra.length) {
   throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display] <源程序.exe> [修复版.exe]');
 }
 const source = resolve(input);
-const defaultName = repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
+const defaultName = repairFlowUpload ? 'Atelier_V1.2_Flow上传修复版.exe'
+  : repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
   : repairBrowserDisplay ? 'Atelier_V1.2_浏览器显示修复版.exe'
   : sketchFidelity ? 'Atelier_V1.2_草图保形渲染版.exe'
   : repairFlowNavigation ? 'Atelier_V1.2_Flow连接修复版.exe'
@@ -46,7 +48,8 @@ const defaultName = repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.
 const target = output ? resolve(output) : join(dirname(source), defaultName);
 if (source.toLowerCase() === target.toLowerCase()) throw new Error('请指定不同的输出文件。');
 const exe = readFileSync(source);
-const expectedHash = repairOriginalOutputs ? '051509deb104f1ea8ff536e9c039bfa450a7e26357e450a23731bd3c8eea8514'
+const expectedHash = repairFlowUpload ? '1e360bc64930bf31a9f47b8e7d8bb160492fd5cae3253b6e7f380c8fedf5aa8f'
+  : repairOriginalOutputs ? '051509deb104f1ea8ff536e9c039bfa450a7e26357e450a23731bd3c8eea8514'
   : repairBrowserDisplay ? '9bd1638f8091d8bea658008996ce829c40e2e4239a4ba672ffdcedc3941329ef'
   : sketchFidelity ? '76596da905ab22c61d8cbb388c4e89012b4e6c4d0b850fb8e3fa4ffdfa44e77e'
   : repairFlowNavigation ? '74462a5672445d25c150cb87d0674104977e5bb15ec3d4abf484b44cbd050e7b'
@@ -68,7 +71,7 @@ const upgradeDesignDisplay = repairDesignDisplay && sourceHash === 'bb81651af1b3
 const repairAllZooms = repairDesignDisplay && sourceHash === '0f44e4be4866e58814717d1e1c3cfe440e238f830cf1582fa5c203907583c97f';
 const extendDesignDisplay = repairFlowChannel || mergeDesignText || nativeAnglePanel || fastCodexOutput || polishDesignOutputs || editableDesignOutputs || repairAllZooms || repairDesignDisplay && sourceHash === '2ca87a83ff9e228e7c3deda4762723a8580e71675c0e29a9dffb57806742d02a';
 if (sourceHash !== expectedHash && !upgradeDesignDisplay && !(repairDesignDisplay && extendDesignDisplay)) {
-  const sourceVersion = repairOriginalOutputs ? '浏览器显示修复版' : repairBrowserDisplay ? '草图保形渲染版' : sketchFidelity ? 'Flow 连接修复版' : repairFlowNavigation ? 'Flow 参考图修复版' : repairFlowReferences ? 'Flow 成品回传修复版' : isolateFlowResults ? '修改节点布局修复版' : fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
+  const sourceVersion = repairFlowUpload ? '原图回传修复版' : repairOriginalOutputs ? '浏览器显示修复版' : repairBrowserDisplay ? '草图保形渲染版' : sketchFidelity ? 'Flow 连接修复版' : repairFlowNavigation ? 'Flow 参考图修复版' : repairFlowReferences ? 'Flow 成品回传修复版' : isolateFlowResults ? '修改节点布局修复版' : fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
     : editableDesignOutputs ? '设计预览修复版 5' : repairDesignDisplay ? '独立预览版' : '模型选择版';
   throw new Error(`源程序与已核对的 Atelier 1.2 ${sourceVersion}不匹配。`);
 }
@@ -1333,6 +1336,73 @@ function atelierDesignTile(layout,index){
   return [app, core, overlay, studio];
 }
 
+function useFlowUploadControl() {
+  const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  replace(flow, 'const hasName = (item, expected) => [label(item),item.title,',
+    'const hasName = (item, expected) => [label(item),item.title,item.getAttribute("data-file-name"),...Array.from(item.querySelectorAll("img"),img=>img.alt),');
+  replace(flow, 'const hasMediaId = item => {\n            if (!savedMediaId) return false;',
+    'const hasMediaId = (item, id=savedMediaId) => {\n            if (!id) return false;');
+  replace(flow, "element.getAttribute('data-media-id') === savedMediaId || element.getAttribute('data-asset-id') === savedMediaId",
+    "element.getAttribute('data-media-id') === id || element.getAttribute('data-asset-id') === id");
+  replace(flow, ".includes(savedMediaId);\n                } catch", ".includes(id);\n                } catch");
+  replace(flow, 'const available = items();\n            return chooseUnique(available,hasMediaId)',
+    `const available = items();
+            const uploadedTile=state.imageUploads.has(index)
+                ? chooseUnique(tiles().filter(tile=>tileMedia(tile)),tile=>hasName(tile,fileKey(file.name))) : null;
+            const uploadedId=uploadedTile&&mediaId(uploadedTile,tileMedia(uploadedTile));
+            return chooseUnique(available,item=>hasMediaId(item))
+                || (uploadedId && chooseUnique(available,item=>hasMediaId(item,uploadedId)))`);
+  const start = flow.contents.indexOf('        // Try the exact Flow media before re-uploading');
+  const end = flow.contents.indexOf('        if (attached()) return {ok:true};\n        if (!items().length)', start);
+  if (start < 0 || end < 0) throw new Error('找不到 Flow 图片添加逻辑。');
+  replace(flow, flow.contents.slice(start, end), `        // Attempt each upload once. Use the project picker for an existing asset first.
+        if (!state.imageUploads.has(index)) {
+            const picker = () => items()[0]?.closest('.cdk-overlay-pane');
+            const uploadInput = root => chooseUnique([...root?.querySelectorAll('input[type=file]')||[]],
+                input => !input.disabled && (!input.accept || /image|[.](?:png|jpe?g|webp)/i.test(input.accept)));
+            const composerInput=uploadInput(box);
+            if ((savedMediaId || !composerInput) && !items().length && !picker()) addTrigger()?.click();
+            if (savedMediaId) await until(matchingItem);
+            if (!matchingItem() && !attached()) {
+                const input=composerInput||await until(()=>uploadInput(picker()));
+                const transfer=new DataTransfer();
+                transfer.items.add(file);
+                state.imageUploads.add(index);
+                if (input) {
+                    input.files=transfer.files;
+                    input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));
+                } else {
+                    if (picker()) document.querySelector('.cdk-overlay-backdrop')?.click();
+                    for (const type of ['dragenter','dragover','drop'])
+                        editor.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,composed:true,dataTransfer:transfer}));
+                }
+                if (await until(attached)) return {ok:true};
+            }
+        }
+`);
+  replace(flow, 'for(let r=0;r<f.length;r++)for(;;){if(e(),Date.now()>=d)throw new Error("Flow 未将参考素材加入提示框，请检查网页草稿。");if((await t("attach",{index:r})).ok)break;await h(600)}',
+    `for(let r=0;r<f.length;r++){
+  let step="";
+  const attachmentDeadline=Date.now()+90_000;
+  for(;;){
+    e();
+    if(Date.now()>=attachmentDeadline)throw new Error("Flow 未确认参考图 @"+(r+1)
+      +(step==="image-confirm"?" 已加入提示框。":" 已出现在素材选择器中。")+" 本次生成尚未提交。");
+    const status=await t("attach",{index:r});
+    if(status.ok)break;
+    step=status.pending||step;
+    await h(600);
+  }
+}`);
+  replace(flow, 'for(;!D;){if(e(),Date.now()>=d)',
+    'const submissionDeadline=Date.now()+15_000;for(;!D;){if(e(),Date.now()>=submissionDeadline)');
+  replace(flow, 'frameSlots:i?.frames?S:void 0});const d=Date.now()+9e4;for(let r=0;',
+    'frameSlots:i?.frames?S:void 0});for(let r=0;');
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · 原图回传修复版', 'Atelier 1.2 · Flow 上传修复版');
+  return [flow, studio];
+}
+
 function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   const patchIndex = sections.findIndex(section => section.name === previousSections[0]);
   const tail = sections.slice(patchIndex);
@@ -1370,11 +1440,12 @@ function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   return { assets, patchIndex, start, removedBytes: endOffset - start.offset };
 }
 
-const compact = repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js'])
+const compact = repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs || repairFlowUpload ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js'])
   : isolateFlowResults ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js'])
   : restoreDesignImageNodes || fitModifyPanel ? collectCompactAssets(['.adpack'])
   : compactBuild ? collectCompactAssets(['.adprev', '.adview', '.adguard']) : null;
-const changedAssets = repairOriginalOutputs ? restoreOriginalOutputDelivery()
+const changedAssets = repairFlowUpload ? useFlowUploadControl()
+  : repairOriginalOutputs ? restoreOriginalOutputDelivery()
   : repairBrowserDisplay ? recoverBrowserDisplayAndFlowTimeout()
   : sketchFidelity ? addSketchFidelityControls()
   : repairFlowNavigation ? waitForOriginalFlowProject()

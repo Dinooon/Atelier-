@@ -2,15 +2,22 @@
 
 ## 下载 Windows 版
 
-**当前版本 `v1.2.1` · 原图回传修复版**
+**当前版本 `v1.2.2` · Flow 上传修复版**
 
-[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.1/Atelier-v1.2.1-Windows.exe)
+[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.2/Atelier-v1.2.2-Windows.exe)
 · [查看 GitHub 最新发布](https://github.com/Dinooon/Atelier-/releases/latest)
 · [查看历史版本](https://github.com/Dinooon/Atelier-/releases)
 
 更新时，先关闭正在运行的 Atelier，再打开下载的新版 EXE。可以保留旧版 EXE，方便切回。
 
 ## 更新记录
+
+### [v1.2.2 · Flow 上传修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.2)
+
+2026 年 12 月 3 日
+
+- Flow 图片参考优先通过网页文件选择控件上传，并按 `@1`、`@2` 的顺序确认素材已加入提示框后才提交。
+- 参考图添加超时时，提示会指出卡在哪张图，以及素材是否已出现在选择器中。
 
 ### [v1.2.1 · 原图回传修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.1)
 
