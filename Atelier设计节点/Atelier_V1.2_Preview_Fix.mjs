@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { Script } from 'node:vm';
 import { constants, brotliCompressSync, brotliDecompressSync } from 'node:zlib';
 
 const args = process.argv.slice(2);
@@ -27,7 +28,7 @@ if (!input || extra.length) {
   throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display] <源程序.exe> [修复版.exe]');
 }
 const source = resolve(input);
-const defaultName = repairFlowUpload ? 'Atelier_V1.2_Flow上传修复版.exe'
+const defaultName = repairFlowUpload ? 'Atelier_V1.2_智能改图原图版.exe'
   : repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
   : repairBrowserDisplay ? 'Atelier_V1.2_浏览器显示修复版.exe'
   : sketchFidelity ? 'Atelier_V1.2_草图保形渲染版.exe'
@@ -1336,8 +1337,111 @@ function atelierDesignTile(layout,index){
   return [app, core, overlay, studio];
 }
 
+function enableDesignReferenceSorting() {
+  const overlay = assetRecord('useGenFullOverlayState-DqsfSLeL.js');
+  const source = readFileSync(new URL('design-panel.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const stripStart = source.indexOf('function AtelierDesignReferenceStrip(');
+  const panelStart = source.indexOf('function AtelierDesignPanel(', stripStart);
+  const oldStripStart = overlay.contents.indexOf("  const referenceStrip = refs.length ? h('div', {");
+  const oldStripEnd = overlay.contents.indexOf('\n\n  const xy =', oldStripStart);
+  if ([stripStart, panelStart, oldStripStart, oldStripEnd].some(index => index < 0)) {
+    throw new Error('找不到设计节点参考图组件。');
+  }
+  const panel = source.slice(panelStart);
+  const newStripStart = panel.indexOf('  function reorderReferences(');
+  const newStripEnd = panel.indexOf('\n\n  const xy =', newStripStart);
+  if (newStripStart < 0 || newStripEnd < 0) throw new Error('找不到参考图排序组件入口。');
+  replace(overlay, overlay.contents.slice(oldStripStart, oldStripEnd), panel.slice(newStripStart, newStripEnd));
+  replace(overlay, 'function AtelierDesignPanel({', source.slice(stripStart, panelStart) + 'function AtelierDesignPanel({');
+  const css = readFileSync(new URL('design-panel.css', import.meta.url), 'utf8');
+  const sortStyles = css.split(/\r?\n/).filter(line => line.startsWith('.ad-ref-sort')).join('\n');
+  if (!sortStyles) throw new Error('找不到参考图排序样式。');
+  replace(overlay, '\\n.ad-field { display:', '\\n' + JSON.stringify(sortStyles).slice(1, -1) + '\\n.ad-field { display:');
+  return overlay;
+}
+
+function useOriginalSmartEditImages() {
+  const toolbar = assetRecord('openFromToolbar-wFCHaJWx.js');
+  replace(toolbar, 'import{Y as l}from"./App-sGdcAbM1.js";',
+    'import{Y as l,atelierOriginalImage}from"./App-sGdcAbM1.js";');
+  const openStart = toolbar.contents.indexOf('function w(e){');
+  const openEnd = toolbar.contents.indexOf('export{w as o};', openStart);
+  if (openStart < 0 || openEnd < 0) throw new Error('找不到智能改图入口。');
+  replace(toolbar, toolbar.contents.slice(openStart, openEnd), `async function w(e) {
+  const document = l();
+  const nodes = document?.getNodes() ?? [];
+  const node = nodes.find(candidate => candidate.id === e.id) ?? e;
+  if (!h(node)) {
+    a('error', '请选中一张图片后再打开智能改图');
+    return;
+  }
+  try {
+    const selected = node.selectedPreviewImage;
+    const selectedIndex = typeof selected === 'string' ? node.previewMjImages?.indexOf(selected) : -1;
+    const original = await atelierOriginalImage(node, selected ? { url: selected } : undefined,
+      selectedIndex >= 0 ? selectedIndex : undefined);
+    if (document && (l() !== document || !document.getNodes().some(candidate => candidate.id === node.id))) return;
+    g({
+      nodeId: node.id, imageUrl: original.url, title: String(node.nodeName || '图片'),
+      width: Math.max(1, Number(node.width) || 1), height: Math.max(1, Number(node.height) || 1),
+    });
+  } catch {
+    a('error', '智能改图无法读取这张图片的原图。请恢复素材缓存，或重新导入原图后再标注。');
+  }
+}
+`);
+  const unusedStart = toolbar.contents.indexOf('function S(e){');
+  const unusedEnd = toolbar.contents.indexOf('async function w(e)', unusedStart);
+  if (unusedStart < 0 || unusedEnd < 0) throw new Error('找不到智能改图旧的预览选择代码。');
+  replace(toolbar, toolbar.contents.slice(unusedStart, unusedEnd), '');
+  replace(toolbar, 'import{cF as m,cG as u,cH as f,bB as c}from"./main-xkQ69z1P.js";', '');
+  const oldUrlHelper = toolbar.contents.match(/function n\(\.\.\.e\)\{.*?(?=function h\(e\))/)?.[0];
+  if (!oldUrlHelper) throw new Error('找不到智能改图旧的地址选择代码。');
+  replace(toolbar, oldUrlHelper, '');
+
+  const save = assetRecord('imageAnnotationSave-DZfv-YZx.js');
+  replace(save, 'n={...c};return e&&', 'n={...c,_atelierAnnotationOriginalRef:r};return e&&');
+  replace(save, 'content:e?.durableContent||e?.previewUrl||r', 'content:e?.durableContent||r');
+
+  const media = assetRecord('agentAliyunOssMedia-CmkQKI_P.js');
+  const errorStart = 'throw new Error("本地参考图读取失败：未找到满足最小边长 300px 的原图。';
+  replace(media, errorStart, `const annotation = [t.sourceNode, ...t.nodes || []].find(node =>
+    node?.type === "input-image" && node.settings?.imageAnnotationSourceNodeId
+    && a.isContentRef(node.settings._atelierAnnotationOriginalRef || "")
+    && x(node).some(assetId => m.includes(assetId)));
+  if (annotation) {
+    try { return await fe(annotation.settings._atelierAnnotationOriginalRef, {}); } catch {}
+  }
+  ` + errorStart);
+  return [toolbar, save, media];
+}
+
 function useFlowUploadControl() {
   const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  const ratioStart = flow.contents.indexOf('            const ratio = () => [...pane()?.querySelectorAll');
+  const ratioEnd = flow.contents.indexOf('\n        }\n        if (video && !state.parametersSet)', ratioStart);
+  if (ratioStart < 0 || ratioEnd < 0) throw new Error('找不到 Flow 图片比例选择逻辑。');
+  replace(flow, flow.contents.slice(ratioStart, ratioEnd), `            const matchesRatio = (element, expected) => [label(element), element?.innerText].some(text =>
+                (text?.replaceAll('：', ':').match(/[0-9]+ *: *[0-9]+/g) || [])
+                    .some(value => value.replaceAll(' ', '') === expected));
+            const ratioTrigger = () => button(pane(), /宽高比|寬高比|aspect ratio/i);
+            const inlineRatio = () => [...pane()?.querySelectorAll('button[role=radio]') || []]
+                .find(element => matchesRatio(element, image.ratio));
+            const control = await until(() => ratioTrigger() || inlineRatio());
+            if (!control) return {error:'Flow 找不到图片比例控件：' + image.ratio};
+            const ratioMenu = ratioTrigger();
+            if (ratioMenu && !matchesRatio(ratioMenu, image.ratio)) {
+                if (ratioMenu.getAttribute('aria-expanded') !== 'true') ratioMenu.click();
+                const option = await until(() => [...document.querySelectorAll('.cdk-overlay-pane [role=menuitemradio]')]
+                    .find(element => element.getClientRects().length && matchesRatio(element, image.ratio)));
+                if (!option || option.matches(':disabled,[aria-disabled=true]'))
+                    return {error:'Flow 未提供所选图片比例：' + image.ratio};
+                option.click();
+            }
+            if (!ratioMenu && !selected(control)) control.click();
+            const ratioConfirmed = await until(() => ratioMenu
+                ? matchesRatio(ratioTrigger(), image.ratio) : selected(inlineRatio()));
+            if (!ratioConfirmed) return {error:'Flow 未确认图片比例：' + image.ratio};`);
   replace(flow, 'const hasName = (item, expected) => [label(item),item.title,',
     'const hasName = (item, expected) => [label(item),item.title,item.getAttribute("data-file-name"),...Array.from(item.querySelectorAll("img"),img=>img.alt),');
   replace(flow, 'const hasMediaId = item => {\n            if (!savedMediaId) return false;',
@@ -1398,9 +1502,15 @@ function useFlowUploadControl() {
     'const submissionDeadline=Date.now()+15_000;for(;!D;){if(e(),Date.now()>=submissionDeadline)');
   replace(flow, 'frameSlots:i?.frames?S:void 0});const d=Date.now()+9e4;for(let r=0;',
     'frameSlots:i?.frames?S:void 0});for(let r=0;');
+  const pageScriptStart = flow.contents.indexOf('const W=`');
+  const pageScriptEnd = flow.contents.indexOf(',q=new Map', pageScriptStart);
+  if (pageScriptStart < 0 || pageScriptEnd < 0) throw new Error('找不到 Flow 网页脚本。');
+  const pageScript = new Script(flow.contents.slice(pageScriptStart, pageScriptEnd) + '; W').runInNewContext();
+  new Script(pageScript, { filename: 'flow-page.js' });
+
   const studio = assetRecord('StudioRoot-avsB3omU.js');
-  replace(studio, 'Atelier 1.2 · 原图回传修复版', 'Atelier 1.2 · Flow 上传修复版');
-  return [flow, studio];
+  replace(studio, 'Atelier 1.2 · 原图回传修复版', 'Atelier 1.2 · 智能改图原图版');
+  return [flow, studio, enableDesignReferenceSorting(), ...useOriginalSmartEditImages()];
 }
 
 function collectCompactAssets(previousSections, additionalActiveAssets = []) {

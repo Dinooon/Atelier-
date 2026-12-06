@@ -2,15 +2,23 @@
 
 ## 下载 Windows 版
 
-**当前版本 `v1.2.2` · Flow 上传修复版**
+**当前版本 `v1.2.3` · 智能改图原图版**
 
-[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.2/Atelier-v1.2.2-Windows.exe)
+[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.3/Atelier-v1.2.3-Windows.exe)
 · [查看 GitHub 最新发布](https://github.com/Dinooon/Atelier-/releases/latest)
 · [查看历史版本](https://github.com/Dinooon/Atelier-/releases)
 
 更新时，先关闭正在运行的 Atelier，再打开下载的新版 EXE。可以保留旧版 EXE，方便切回。
 
 ## 更新记录
+
+### [v1.2.3 · 智能改图原图版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.3)
+
+2026 年 12 月 6 日
+
+- 智能改图读取原图，按原图尺寸合成并保存标注。原图不可读时，在打开编辑器前提示。
+- 「修改」「新视图」「产品变体」支持拖动参考图排序。缩略图跟随指针，其他图片滑动让位，落位框显示新的引用编号。排序随节点保存，生成时按该顺序发送参考图。
+- 适配 Flow 的图片比例下拉菜单，切换比例后读取页面设置确认结果。
 
 ### [v1.2.2 · Flow 上传修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.2)
 

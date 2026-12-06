@@ -52,6 +52,15 @@
 .ad-refs button { position: relative; flex: 0 0 42px; height: 34px; overflow: hidden; border: 1px solid var(--ad-border); border-radius: 5px; padding: 0; background: var(--ad-surface); }
 .ad-refs img { width: 100%; height: 100%; object-fit: cover; }
 .ad-refs span { position: absolute; right: 1px; bottom: 1px; background: #202a23; color: white; font-size: 9px; padding: 0 3px; border-radius: 3px; }
+.ad-ref-sortable button { cursor: grab; touch-action: none; user-select: none; }
+.ad-ref-sortable button:active { cursor: grabbing; }
+.ad-ref-sortable[data-sorting="true"] button { transition: transform 150ms ease-out; }
+.ad-ref-sortable button[data-sort-slot] { border: 1px dashed var(--ad-accent); background: var(--ad-surface); }
+.ad-ref-sortable button[data-sort-slot] > * { visibility: hidden; }
+.ad-ref-sortable button[data-sort-slot]::after { content: attr(data-sort-slot); position: absolute; inset: 0; display: grid; place-items: center; color: var(--ad-accent); font-size: 11px; }
+.ad-ref-sort-ghost { position: fixed; top: 0; left: 0; z-index: 2147483647; pointer-events: none; box-sizing: border-box; overflow: hidden; border: 1px solid #d6ebaf; border-radius: 6px; background: #292929; box-shadow: 0 6px 16px rgb(0 0 0 / 55%); }
+.ad-ref-sort-ghost img { width: 100%; height: 100%; object-fit: cover; }
+.ad-ref-sort-ghost span { position: absolute; right: 1px; bottom: 1px; padding: 0 3px; border-radius: 3px; background: #d6ebaf; color: #202a23; font: 10px/1.4 system-ui, sans-serif; }
 .ad-field { display: flex; gap: 8px; align-items: center; min-width: 0; color: var(--ad-muted); }
 .ad-field span { flex: none; }
 .ad-field select, .ad-panel textarea { border: 1px solid var(--ad-border); border-radius: 6px; padding: 5px 7px; background: var(--ad-surface); color: var(--ad-text); min-width: 0; }

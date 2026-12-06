@@ -444,6 +444,124 @@ function atelierDesignReadPalette(image) {
   return colors.map((rgb) => '#' + rgb.map((channel) => channel.toString(16).padStart(2, '0')).join(''));
 }
 
+function AtelierDesignReferenceStrip({ refs, thumbs, firstRef, isDark, onReference, onReorder, busy }) {
+  const h = i.jsx;
+  const drag = r.useRef(null);
+  const suppressClick = r.useRef(false);
+  const [preview, setPreview] = r.useState(null);
+  const sortable = !!onReorder && !busy && refs.length > 1;
+
+  function targetIndex(event, gesture) {
+    const bounds = gesture.strip.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top - 8 || event.clientY > bounds.bottom + 8) return null;
+    const offset = event.clientX - bounds.left + gesture.strip.scrollLeft * gesture.scale;
+    const index = gesture.centers.findIndex((center, index) =>
+      index === gesture.centers.length - 1 || offset < (center + gesture.centers[index + 1]) / 2);
+    return index < 0 ? null : index;
+  }
+
+  function finish(event, commit) {
+    const gesture = drag.current;
+    if (gesture?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    if (!gesture.moving) return;
+    setPreview(null);
+    if (commit && sortable && refs === gesture.refs) {
+      const next = targetIndex(event, gesture);
+      if (next !== null && next !== gesture.index) onReorder(gesture.index, next);
+    }
+  }
+
+  const thumbnail = (ref, alt) => h(AtelierReferenceThumb, {
+    rawUrl: ref.imgSrc, displaySrc: thumbs[ref.referenceThumbSrc] || ref.referenceThumbSrc,
+    isDark, isLoading: ref.isResolvingLocalRef, mediaType: ref.mediaType, sourceNode: ref.sourceNode,
+    alt, blobRecoveryAssetIds: ref.refAssetId ? [ref.refAssetId] : undefined,
+  }, 'image');
+  const sorting = sortable && preview?.refs === refs ? preview : null;
+  const target = sorting ? sorting.to ?? sorting.from : null;
+  const ghost = sorting ? _s.createPortal(h('div', {
+    className: 'ad-ref-sort-ghost',
+    'aria-hidden': true,
+    style: {
+      width: sorting.width, height: sorting.height,
+      transform: 'translate3d(' + sorting.x + 'px,' + sorting.y + 'px,0) scale(1.08)',
+    },
+    children: [thumbnail(refs[sorting.from], ''), h('span', { children: '@' + (target + 1) }, 'index')],
+  }), document.body) : null;
+
+  return refs.length ? h('div', {
+    className: 'ad-refs' + (sortable ? ' ad-ref-sortable' : ''),
+    'aria-label': '参考图',
+    'data-sorting': sorting ? 'true' : undefined,
+    children: [...refs.map((ref, index) => {
+      let position = index;
+      const source = sorting && index === sorting.from;
+      if (source) position = target;
+      else if (sorting && sorting.from < index && index <= target) position--;
+      else if (sorting && target <= index && index < sorting.from) position++;
+      return h('button', {
+        type: 'button',
+        title: '引用图片 @' + (index + 1) + (sortable ? ' · 拖动排序' : ''),
+        ref: index === 0 ? firstRef : undefined,
+        'data-atelier-ref-index': index,
+        'data-sort-slot': source ? '@' + (position + 1) : undefined,
+        style: position === index ? undefined : { transform: 'translateX(' + (sorting.positions[position] - sorting.positions[index]) + 'px)' },
+        onClick: (event) => {
+          event.stopPropagation();
+          if (!suppressClick.current || event.detail === 0) onReference(index);
+          suppressClick.current = false;
+        },
+        onDragStart: (event) => event.preventDefault(),
+        onPointerDown: (event) => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          event.stopPropagation();
+          suppressClick.current = false;
+          if (!sortable) return;
+          const button = event.currentTarget;
+          const strip = button.parentElement;
+          const bounds = strip.getBoundingClientRect();
+          const rect = button.getBoundingClientRect();
+          if (!button.offsetWidth || !rect.width) return;
+          const scale = rect.width / button.offsetWidth;
+          const slots = [...strip.querySelectorAll('[data-atelier-ref-index]')];
+          const positions = slots.map(slot => slot.offsetLeft);
+          const centers = slots.map(slot => {
+            const slotRect = slot.getBoundingClientRect();
+            return slotRect.left + slotRect.width / 2 - bounds.left + strip.scrollLeft * scale;
+          });
+          button.setPointerCapture(event.pointerId);
+          drag.current = {
+            refs, index, strip, scale, positions, centers, pointerId: event.pointerId,
+            x: event.clientX, y: event.clientY, width: rect.width, height: rect.height,
+            grabX: event.clientX - rect.left, grabY: event.clientY - rect.top, moving: false,
+          };
+        },
+        onPointerMove: (event) => {
+          const gesture = drag.current;
+          if (gesture?.pointerId !== event.pointerId) return;
+          event.stopPropagation();
+          if (!gesture.moving && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 5) return;
+          gesture.moving = true;
+          suppressClick.current = true;
+          setPreview({
+            refs: gesture.refs, from: gesture.index, to: targetIndex(event, gesture), positions: gesture.positions,
+            x: event.clientX - gesture.grabX, y: event.clientY - gesture.grabY, width: gesture.width, height: gesture.height,
+          });
+        },
+        onPointerUp: (event) => {
+          if (drag.current?.pointerId !== event.pointerId) return;
+          event.stopPropagation();
+          finish(event, true);
+        },
+        onPointerCancel: (event) => finish(event, false),
+        onLostPointerCapture: (event) => finish(event, false),
+        children: [thumbnail(ref, '参考图 ' + (index + 1)), h('span', { children: '@' + (position + 1) }, 'index')],
+      }, ref.imgSrc + index);
+    }), ghost],
+  }) : h('p', { className: 'ad-empty', children: '从左侧连入参考图' });
+}
+
 function AtelierDesignPanel({ node, nodes, refs, thumbs, history, models = [], currentModel, currentModelConfig, activeDropdown, setActiveDropdown, selectedChannel, onSelectChannel, showHaiyiChannel, isModelHiddenInList, onSelectModel, isDark, updateNode, run, busy, error }) {
   const h = i.jsx;
   const modelButtonRef = r.useRef(null);
@@ -580,18 +698,16 @@ function AtelierDesignPanel({ node, nodes, refs, thumbs, history, models = [], c
     run(atelierDesignPrompt(current, notes, refs.length), camera);
   }
 
-  const referenceStrip = refs.length ? h('div', {
-    className: 'ad-refs',
-    children: refs.map((ref, index) => h('button', {
-      type: 'button', title: '引用图片 @' + (index + 1), ref: index === 0 ? firstRef : undefined, onClick: () => addReference(index),
-      children: [h(AtelierReferenceThumb, {
-        rawUrl: ref.imgSrc, displaySrc: thumbs[ref.referenceThumbSrc] || ref.referenceThumbSrc,
-        isDark, isLoading: ref.isResolvingLocalRef, mediaType: ref.mediaType, sourceNode: ref.sourceNode,
-        alt: '参考图 ' + (index + 1), blobRecoveryAssetIds: ref.refAssetId ? [ref.refAssetId] : undefined,
-      }, 'image'),
-        h('span', { children: '@' + (index + 1) }, 'index')],
-    }, ref.imgSrc + index)),
-  }) : h('p', { className: 'ad-empty', children: '从左侧连入参考图' });
+  function reorderReferences(from, to) {
+    const inputImageOrder = refs.map(ref => ref.imgSrc);
+    const [moved] = inputImageOrder.splice(from, 1);
+    inputImageOrder.splice(to, 0, moved);
+    updateSettings({ inputImageOrder });
+  }
+
+  const referenceStrip = h(AtelierDesignReferenceStrip, {
+    refs, thumbs, firstRef, isDark, onReference: addReference, onReorder: reorderReferences, busy,
+  }, 'references');
 
   const xy = dragPoint || { x: state.x || 0, y: state.y || 0 };
   const form = h('div', { className: 'ad-controls', children: [
