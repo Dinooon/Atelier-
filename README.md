@@ -2,15 +2,24 @@
 
 ## 下载 Windows 版
 
-**当前版本 `v1.2.3` · 智能改图原图版**
+**当前版本 `v1.2.4` · Flow 后台直出版**
 
-[直接下载 Windows EXE（98.2 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.3/Atelier-v1.2.3-Windows.exe)
+[直接下载 Windows EXE（98.4 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.4/Atelier-v1.2.4-Windows.exe)
 · [查看 GitHub 最新发布](https://github.com/Dinooon/Atelier-/releases/latest)
 · [查看历史版本](https://github.com/Dinooon/Atelier-/releases)
 
 更新时，先关闭正在运行的 Atelier，再打开下载的新版 EXE。可以保留旧版 EXE，方便切回。
 
 ## 更新记录
+
+### [v1.2.4 · Flow 后台直出版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.4)
+
+2026 年 12 月 9 日
+
+- Flow 渠道新增 Nano Banana 3。先在 Atelier 内置浏览器登录 Flow 并打开目标项目，再回到画布选择该模型。
+- 点击「修改」节点的「生成」后，Atelier 在后台上传参考图、提交提示词，并将匹配到的成品回填到画布的结果节点。生成期间无需切换页面或手动确认。
+- 大参考图会按内置浏览器的单次传输上限分段传送。提交未确认时会显示具体阶段，后台只触发一次生成操作。
+- 已用本地 Chromium 验证单次触发和结果轮询入口。真实 Flow 账号的出图与回填尚未联测。
 
 ### [v1.2.3 · 智能改图原图版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.3)
 

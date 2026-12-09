@@ -28,7 +28,7 @@ if (!input || extra.length) {
   throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display] <源程序.exe> [修复版.exe]');
 }
 const source = resolve(input);
-const defaultName = repairFlowUpload ? 'Atelier_V1.2_智能改图原图版.exe'
+const defaultName = repairFlowUpload ? 'Atelier_V1.2_Flow浏览器确认修复版.exe'
   : repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
   : repairBrowserDisplay ? 'Atelier_V1.2_浏览器显示修复版.exe'
   : sketchFidelity ? 'Atelier_V1.2_草图保形渲染版.exe'
@@ -1416,6 +1416,155 @@ function useOriginalSmartEditImages() {
   return [toolbar, save, media];
 }
 
+function enableFlowNanoBanana3(flow) {
+  const models = assetRecord('api.manager-BKKOAkTC.js');
+  replace(models, 'U_=[{id:PE,label:"Nano Banana 2.1"},',
+    'U_=[{id:"flow-web:image-nano-banana-3",label:"Nano Banana 3"},{id:PE,label:"Nano Banana 2.1"},');
+
+  const start = flow.contents.indexOf('            const modelButton = () => button(pane(), /选择模型系列');
+  const end = flow.contents.indexOf('            const matchesRatio =', start);
+  if (start < 0 || end < 0) throw new Error('找不到 Flow 图片模型选择逻辑。');
+  replace(flow, flow.contents.slice(start, end), `            const trigger = await until(imageModelButton);
+            if (!trigger) return {error:'找不到 Flow 的图片模型选项。'};
+            const expectedModel = image.model.toLowerCase();
+            if (imageModelName(trigger) !== expectedModel) {
+                if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
+                const option = await until(() => [...document.querySelectorAll(
+                    '.cdk-overlay-pane [role=menuitem], .cdk-overlay-pane [role=menuitemradio], .cdk-overlay-pane [role=option]'
+                )].find(element => element.getClientRects().length && imageModelName(element) === expectedModel));
+                if (!option || option.matches(':disabled,[aria-disabled=true]'))
+                    return {error:'Flow 未提供所选模型：' + image.model};
+                option.click();
+                if (!await until(() => imageModelName(imageModelButton()) === expectedModel))
+                    return {error:'Flow 未确认模型选择：' + image.model};
+            }
+`);
+  replace(flow, "        const pane = () => mode()?.closest('.cdk-overlay-pane');", `        const pane = () => mode()?.closest('.cdk-overlay-pane');
+        const imageModelButton = () => button(pane(), /选择模型系列|選擇模型系列|select model family|Nano Banana/i);
+        const imageModelName = element => [label(element), element?.innerText]
+            .map(text => norm(text).match(/Nano Banana (?:3(?![.0-9])|2[.]1|2 Lite|Pro)(?![A-Za-z0-9])/i)?.[0]?.toLowerCase())
+            .find(Boolean);`);
+  replace(flow, "        settings.click();\n        return { ok: true };",
+    `        if (image && imageModelName(imageModelButton()) !== image.model.toLowerCase())
+            return {error:'Flow 网页未保留所选模型：' + image.model};
+        settings.click();
+        return { ok: true };`);
+  return models;
+}
+
+function fixFlowSubmission(flow) {
+  const start = flow.contents.indexOf("    if (action === 'submit') {");
+  const end = flow.contents.indexOf("    if (action === 'result') {", start);
+  if (start < 0 || end < 0) throw new Error('找不到 Flow 生成提交逻辑。');
+  replace(flow, flow.contents.slice(start, end), `    if (action === 'submit') {
+        if (state.submitted) return {error:'本次请求已尝试提交，请在原项目核对生成记录。'};
+        if (!submit || text() !== norm(prompt)) return {error:'Flow 草稿已变化，任务未提交。'};
+        const ready = () => {
+            const referencesReady = state.slots
+                ? frameTriggers().length === 2 && ['start','end'].every(slot => isFilledFrame(slot) === state.slots.includes(slot))
+                : (kind === 'image' ? imageReferenceCount() : box.querySelectorAll('flow-ingredient-chip').length) === state.files.length;
+            return referencesReady && !submit.matches(':disabled,[aria-disabled=true]') &&
+                !box.querySelector('[role=progressbar],mat-spinner,mat-progress-spinner');
+        };
+        if (!ready()) return {waiting:true};
+        submit.focus({preventScroll:true});
+        if (document.activeElement !== submit) return {waiting:true};
+        state.before = new Set([previousMediaId, ...tiles().map(tile => mediaId(tile,tileMedia(tile)))].filter(Boolean));
+        state.oldTiles = new WeakSet(tiles());
+        state.excluded = new Set();
+        state.submitted = true;
+        state.sentAt = Date.now();
+        if (kind === 'image') {
+            state.onSubmitClick = event => {
+                if (!event.composedPath().includes(submit)) return;
+                if (!state.activated && event.isTrusted && box.isConnected && text() === norm(prompt) && ready()) {
+                    state.activated = true;
+                    return;
+                }
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            };
+            document.addEventListener('click', state.onSubmitClick, true);
+        } else {
+            state.files = [];
+        }
+        return {ok:true};
+    }
+    if (action === 'submissionStatus') {
+        const alert = [...document.querySelectorAll('mat-snack-bar-container,[role=alert]')]
+            .find(el => /失败|出错|错误|额度不足|failed|error|quota|unable to generate/i.test(el.innerText));
+        if (alert) return {error:'Flow 提示：' + alert.innerText.trim().slice(0,200)};
+        if (!state.activated) return {waiting:true};
+        state.files = [];
+        return {ok:true};
+    }
+`);
+  replace(flow, "if (action === 'end') { delete window.__atelierFlowJob; return { ok: true }; }",
+    `if (action === 'end') {
+        if (state.onSubmitClick) document.removeEventListener('click', state.onSubmitClick, true);
+        delete window.__atelierFlowJob;
+        return {ok:true};
+    }`);
+  replace(flow, '(await t("submit",{prompt:l,previousMediaId:previous?.project===T?previous.mediaId:void 0})).ok===!0?(e(),D=!0,await m.press(u,"Enter")):await h(600)',
+    `const payload={prompt:l,previousMediaId:previous?.project===T?previous.mediaId:void 0};
+  if(!(await t("submit",payload)).ok){await h(600);continue;}
+  e();
+  D=!0;
+  if(a==="image"){
+    s("正在后台提交 Flow 图片生成");
+    await m.press(u,"Space");
+    const activationDeadline=Date.now()+5_000;
+    for(;;){
+      e();
+      if((await t("submissionStatus")).ok)break;
+      if(Date.now()>=activationDeadline)throw new Error("Flow 生成按钮没有收到后台确认，本次没有自动重试。");
+      await h(250);
+    }
+  }else{
+    await m.press(u,"Enter");
+  }`);
+  replace(flow,
+    "if (Date.now()-state.sentAt > 35_000 && text() === norm(prompt) && !tiles().some(t => !state.oldTiles.has(t)))",
+    "if (Date.now()-state.sentAt > (kind === 'image' ? 90_000 : 35_000) && text() === norm(prompt) && !tiles().some(t => !state.oldTiles.has(t)))");
+  replace(flow, "Flow 尚未确认提交，提示框仍保留原草稿。请检查网页提示。",
+    "Flow 仍保留本次草稿，尚未确认生成任务。");
+}
+
+
+function boundFlowPageCommands(flow) {
+  const start = 'const t=async(n,g={})=>{let f;try{f=await m.evaluate(u,';
+  const end = 'if(f?.error)throw new Error(String(f.error));';
+  const from = flow.contents.indexOf(start);
+  const to = flow.contents.indexOf(end, from);
+  if (from < 0 || to < 0) throw new Error('找不到 Flow 网页指令传输逻辑。');
+  replace(flow, flow.contents.slice(from, to), `const encodePageCommand=new TextEncoder();
+const pageCommandLimit=60*1024;
+const pageCommand=(action,args)=>"("+W+")("+JSON.stringify({job:M,project:T,kind:a,action,...args})+")";
+const commandBytes=command=>encodePageCommand.encode(command).byteLength;
+// Each three raw bytes use four Base64 bytes. Include the full page script and request fields.
+const referenceChunkBytes=Math.min(48*1024, 3*Math.floor(
+  (pageCommandLimit-commandBytes(pageCommand("chunk",{data:""})))/4));
+const stage={settings:"确认生成设置",submissionStatus:"确认网页已接收操作",chunk:"传送参考素材",file:"传送参考素材",fill:"填写提示词",attach:"添加参考图",submit:"确认提交按钮",recover:"查找已有成品",result:"等待生成结果",download:"下载成品",read:"回传成品"};
+const t=async(n,g={})=>{
+  const js=pageCommand(n,g);
+  const step=stage[n]||"执行网页操作";
+  const submissionStatus=!D&&!A?" 本次生成尚未提交。":"";
+  const sizeError=()=>new Error("Flow 在"+step+"时超过内置浏览器单次传输上限。"+submissionStatus);
+  if(commandBytes(js)>pageCommandLimit)throw sizeError();
+  let f;
+  try{f=await m.evaluate(u,js);}catch(error){
+    if(/页面操作超过大小限制/.test(String(error)))throw sizeError();
+    if(!/page evaluation timeout|timed out waiting on channel/i.test(String(error)))throw error;
+    if(n==="begin")return {waiting:true,pending:"bridge"};
+    throw new Error("Flow 后台网页在"+step+"时没有响应。"+submissionStatus);
+  }
+  `);
+  replace(flow, 's("正在发送提示词和参考素材");const f=await w();',
+    's("正在发送提示词和参考素材");if(referenceChunkBytes<3)throw new Error("Flow 网页脚本超过传输上限，本次生成尚未提交。");const f=await w();');
+  replace(flow, 'for(let b=0;b<o.size;b+=48*1024){e();const p=new Uint8Array(await o.slice(b,b+48*1024).arrayBuffer());',
+    'for(let b=0;b<o.size;b+=referenceChunkBytes){e();const p=new Uint8Array(await o.slice(b,b+referenceChunkBytes).arrayBuffer());');
+}
+
 function useFlowUploadControl() {
   const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
   const ratioStart = flow.contents.indexOf('            const ratio = () => [...pane()?.querySelectorAll');
@@ -1502,15 +1651,18 @@ function useFlowUploadControl() {
     'const submissionDeadline=Date.now()+15_000;for(;!D;){if(e(),Date.now()>=submissionDeadline)');
   replace(flow, 'frameSlots:i?.frames?S:void 0});const d=Date.now()+9e4;for(let r=0;',
     'frameSlots:i?.frames?S:void 0});for(let r=0;');
+  const models = enableFlowNanoBanana3(flow);
+  fixFlowSubmission(flow);
+  boundFlowPageCommands(flow);
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
   const pageScriptStart = flow.contents.indexOf('const W=`');
   const pageScriptEnd = flow.contents.indexOf(',q=new Map', pageScriptStart);
   if (pageScriptStart < 0 || pageScriptEnd < 0) throw new Error('找不到 Flow 网页脚本。');
   const pageScript = new Script(flow.contents.slice(pageScriptStart, pageScriptEnd) + '; W').runInNewContext();
   new Script(pageScript, { filename: 'flow-page.js' });
 
-  const studio = assetRecord('StudioRoot-avsB3omU.js');
-  replace(studio, 'Atelier 1.2 · 原图回传修复版', 'Atelier 1.2 · 智能改图原图版');
-  return [flow, studio, enableDesignReferenceSorting(), ...useOriginalSmartEditImages()];
+  replace(studio, 'Atelier 1.2 · 原图回传修复版', 'Atelier 1.2 · Flow 后台直出版');
+  return [flow, studio, models, enableDesignReferenceSorting(), ...useOriginalSmartEditImages()];
 }
 
 function collectCompactAssets(previousSections, additionalActiveAssets = []) {
