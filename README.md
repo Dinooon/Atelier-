@@ -2,15 +2,23 @@
 
 ## 下载 Windows 版
 
-**当前版本 `v1.2.4` · Flow 后台直出版**
+**当前版本 `v1.2.5` · 生成显示修复版**
 
-[直接下载 Windows EXE（98.4 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.4/Atelier-v1.2.4-Windows.exe)
+[直接下载 Windows EXE（98.4 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.5/Atelier-v1.2.5-Windows.exe)
 · [查看 GitHub 最新发布](https://github.com/Dinooon/Atelier-/releases/latest)
 · [查看历史版本](https://github.com/Dinooon/Atelier-/releases)
 
 更新时，先关闭正在运行的 Atelier，再打开下载的新版 EXE。可以保留旧版 EXE，方便切回。
 
 ## 更新记录
+
+### [v1.2.5 · 生成显示修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.5)
+
+2026 年 12 月 14 日
+
+- 修复画布缩小时「修改」「新视图」「产品变体」的结果节点缺少生成动画的问题。结果节点在视野内时，无需点击即可看到动画。
+- Flow 原图写入本地后直接回填到本次任务对应的节点，并显示为可编辑图片。历史记录里已完成的 Flow 任务也可按任务从本地缓存恢复原图，前提是对应结果节点和原图仍在。
+- 已用已保存的 Flow 原图验证回填和原图字节一致性。新版真实 Flow 生图尚未联测。
 
 ### [v1.2.4 · Flow 后台直出版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.4)
 

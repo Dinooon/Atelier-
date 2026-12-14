@@ -22,13 +22,16 @@ const sketchFidelity = args[0] === '--sketch-fidelity';
 const repairBrowserDisplay = args[0] === '--repair-browser-display';
 const repairOriginalOutputs = args[0] === '--original-outputs';
 const repairFlowUpload = args[0] === '--flow-upload';
+const repairDesignDelivery = args[0] === '--design-delivery';
+if (repairDesignDelivery) args.shift();
 if (repairDesignDisplay || editableDesignOutputs || polishDesignOutputs || fastCodexOutput || nativeAnglePanel || mergeDesignText || compactBuild || repairFlowChannel || restoreDesignImageNodes || fitModifyPanel || isolateFlowResults || repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs || repairFlowUpload) args.shift();
 const [input, output, ...extra] = args;
 if (!input || extra.length) {
-  throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display] <源程序.exe> [修复版.exe]');
+  throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display | --design-delivery] <源程序.exe> [修复版.exe]');
 }
 const source = resolve(input);
-const defaultName = repairFlowUpload ? 'Atelier_V1.2_Flow浏览器确认修复版.exe'
+const defaultName = repairDesignDelivery ? 'Atelier-v1.2.5-Windows.exe'
+  : repairFlowUpload ? 'Atelier_V1.2_Flow浏览器确认修复版.exe'
   : repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
   : repairBrowserDisplay ? 'Atelier_V1.2_浏览器显示修复版.exe'
   : sketchFidelity ? 'Atelier_V1.2_草图保形渲染版.exe'
@@ -49,7 +52,8 @@ const defaultName = repairFlowUpload ? 'Atelier_V1.2_Flow浏览器确认修复�
 const target = output ? resolve(output) : join(dirname(source), defaultName);
 if (source.toLowerCase() === target.toLowerCase()) throw new Error('请指定不同的输出文件。');
 const exe = readFileSync(source);
-const expectedHash = repairFlowUpload ? '1e360bc64930bf31a9f47b8e7d8bb160492fd5cae3253b6e7f380c8fedf5aa8f'
+const expectedHash = repairDesignDelivery ? '61ddafa1692f63dd28ee6c5aac49c8f8cc08c5e880dde0ba47f0715da8c46b6d'
+  : repairFlowUpload ? '1e360bc64930bf31a9f47b8e7d8bb160492fd5cae3253b6e7f380c8fedf5aa8f'
   : repairOriginalOutputs ? '051509deb104f1ea8ff536e9c039bfa450a7e26357e450a23731bd3c8eea8514'
   : repairBrowserDisplay ? '9bd1638f8091d8bea658008996ce829c40e2e4239a4ba672ffdcedc3941329ef'
   : sketchFidelity ? '76596da905ab22c61d8cbb388c4e89012b4e6c4d0b850fb8e3fa4ffdfa44e77e'
@@ -72,7 +76,7 @@ const upgradeDesignDisplay = repairDesignDisplay && sourceHash === 'bb81651af1b3
 const repairAllZooms = repairDesignDisplay && sourceHash === '0f44e4be4866e58814717d1e1c3cfe440e238f830cf1582fa5c203907583c97f';
 const extendDesignDisplay = repairFlowChannel || mergeDesignText || nativeAnglePanel || fastCodexOutput || polishDesignOutputs || editableDesignOutputs || repairAllZooms || repairDesignDisplay && sourceHash === '2ca87a83ff9e228e7c3deda4762723a8580e71675c0e29a9dffb57806742d02a';
 if (sourceHash !== expectedHash && !upgradeDesignDisplay && !(repairDesignDisplay && extendDesignDisplay)) {
-  const sourceVersion = repairFlowUpload ? '原图回传修复版' : repairOriginalOutputs ? '浏览器显示修复版' : repairBrowserDisplay ? '草图保形渲染版' : sketchFidelity ? 'Flow 连接修复版' : repairFlowNavigation ? 'Flow 参考图修复版' : repairFlowReferences ? 'Flow 成品回传修复版' : isolateFlowResults ? '修改节点布局修复版' : fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
+  const sourceVersion = repairDesignDelivery ? 'v1.2.4 Windows 发布版' : repairFlowUpload ? '原图回传修复版' : repairOriginalOutputs ? '浏览器显示修复版' : repairBrowserDisplay ? '草图保形渲染版' : sketchFidelity ? 'Flow 连接修复版' : repairFlowNavigation ? 'Flow 参考图修复版' : repairFlowReferences ? 'Flow 成品回传修复版' : isolateFlowResults ? '修改节点布局修复版' : fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
     : editableDesignOutputs ? '设计预览修复版 5' : repairDesignDisplay ? '独立预览版' : '模型选择版';
   throw new Error(`源程序与已核对的 Atelier 1.2 ${sourceVersion}不匹配。`);
 }
@@ -1665,6 +1669,112 @@ function useFlowUploadControl() {
   return [flow, studio, models, enableDesignReferenceSorting(), ...useOriginalSmartEditImages()];
 }
 
+function repairDesignOutputDelivery() {
+  const core = assetRecord('CoreNodesGroup-Bb3jSNIi.js');
+  // The low-detail branch does not include the native progress layer.
+  replace(core, 'M==="low"&&!e.isGenerating&&!Qt&&!mt?',
+    'M==="low"&&!designOutputPending&&!e.isGenerating&&!Qt&&!mt?');
+
+  const app = assetRecord('App-sGdcAbM1.js');
+  replace(app, 'const designPreview=d.useMemo(()=>t.type==="preview"&&u.connections.some',
+    'const designPreview=d.useMemo(()=>t.type==="preview"&&(Boolean(t.settings?.atelierEditableOutput)||u.connections.some');
+  replace(app, 'node.settings?.atelierDesign)),[t.type,t.id,u.connections,u.nodes]);',
+    'node.settings?.atelierDesign))),[t.type,t.id,t.settings?.atelierEditableOutput,u.connections,u.nodes]);');
+  replace(app, 'designPreview&&(s.mediaContentInView||s.canvasStrictInView||x)',
+    'designPreview&&(s.mediaContentInView||s.canvasStrictInView||o||x)');
+  const recoveryStart = app.contents.indexOf('function atelierBoundCompletedPreviews(');
+  const recoveryEnd = app.contents.indexOf('function finalizeAtelierEditableOutputs(', recoveryStart);
+  if (recoveryStart < 0 || recoveryEnd < 0) throw new Error('找不到设计节点回填逻辑。');
+  replace(app, app.contents.slice(recoveryStart, recoveryEnd), `function atelierBoundCompletedPreviews(nodes,history,connections){
+  const byId=new Map(nodes.map(node=>[node.id,node]));
+  const matches=new Map();
+  for(const entry of history){
+    const node=byId.get(entry.targetPreviewId);
+    if(node?.type!=="preview"||node.content||node.settings?.atelierFlowResultTaskId
+      ||matches.has(node.id)||entry.type!=="image"||!entry.sourceNodeId)continue;
+    const marker=node.settings?.atelierEditableOutput;
+    if(marker){
+      if(marker.sourceId!==entry.sourceNodeId)continue;
+    }else if(!byId.get(entry.sourceNodeId)?.settings?.atelierDesign
+      ||!connections.some(link=>link.from===entry.sourceNodeId&&link.to===node.id))continue;
+    matches.set(node.id,entry);
+  }
+  return [...matches.values()].filter(entry=>entry.status==="completed"&&
+    (byId.get(entry.targetPreviewId).settings?.atelierEditableOutput?.requiresFlowResult||entry.flowResultReceipt)&&
+    (entry._assetId||entry._ossRemoteUrl||entry.originalUrl||entry.flowResultReceipt?.mediaId));
+}
+function atelierRestoreBoundPreview(nodes,history,connections,entry,media){
+  const match=atelierBoundCompletedPreviews(nodes,history,connections)
+    .some(item=>item.id===entry.id&&item.targetPreviewId===entry.targetPreviewId);
+  if(!match)return nodes;
+  return finalizeAtelierEditableOutputs(nodes.map(node=>node.id!==entry.targetPreviewId?node:{
+    ...node,content:media.url,_contentAssetId:media.assetId,previewType:"image",isGenerating:false,errorMsg:void 0,
+    settings:{...node.settings,isGenerating:false,_localCacheAssetId:media.assetId,
+      atelierFlowResultTaskId:entry.id,atelierFlowReference:entry.flowResultReceipt},
+  }),history);
+}
+async function atelierReadCompletedFlowOriginal(entry,stillPending){
+  const assetId=entry._assetId||(!entry._ossRemoteUrl&&!entry.originalUrl&&entry.flowResultReceipt?.mediaId?entry.id:void 0);
+  for(const delay of [0,250,1000,2500,5000]){
+    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+    if(!stillPending())return;
+    try{return await atelierOriginalImage(null,{...entry,_assetId:assetId},0,false);}
+    catch(error){if(delay===5000)console.warn("[Atelier] 回填 Flow 原图失败",entry.id,error);}
+  }
+}
+`);
+  replace(app, 'h.node.settings?.atelierEditableOutput?.requiresFlowResult||String(h.node.content||"").trim()',
+    'h.node.settings?.atelierEditableOutput?.requiresFlowResult||c.flowResultReceipt&&u.node.settings?.atelierDesign||String(h.node.content||"").trim()');
+  const effectStart = app.contents.indexOf('  const pending=atelierBoundCompletedPreviews(currentNodes,e);');
+  const effectEnd = app.contents.indexOf(',r}function v2e()', effectStart);
+  if (effectStart < 0 || effectEnd < 0) throw new Error('找不到设计节点回填订阅。');
+  replace(app, app.contents.slice(effectStart, effectEnd), `  const pending=atelierBoundCompletedPreviews(currentNodes,e,t);
+  recovery.current={history:e,connections:t,pending};
+  for(const entry of pending){
+    const key=JSON.stringify([entry.targetPreviewId,entry.id,entry._assetId,entry._ossRemoteUrl,entry.originalUrl]);
+    if(reads.current.has(key))continue;
+    const ticket={};
+    const active=()=>reads.current.get(key)===ticket&&recovery.current.pending.some(item=>item.id===entry.id&&item.targetPreviewId===entry.targetPreviewId);
+    reads.current.set(key,ticket);
+    atelierReadCompletedFlowOriginal(entry,active).then(media=>{
+      if(media&&active())n(nodes=>{
+        const {history,connections}=recovery.current;
+        return atelierRestoreBoundPreview(nodes,history,connections,entry,media);
+      });
+    });
+  }
+},[currentNodes,t,e,n]),d.useEffect(()=>()=>reads.current.clear(),[])`);
+  replace(app, 'o=d.useRef(new Set);return d.useEffect(()=>{const s=Date.now();n(i=>y2e',
+    'o=d.useRef(new Set),recovery=d.useRef(null),reads=d.useRef(new Map);return d.useEffect(()=>{const s=Date.now();n(i=>y2e');
+
+  const runner = assetRecord('GenerationRunner-DbbkXEV5.js');
+  replace(runner, 'at(j,w.id,!1);return}he(async()=>{const{scheduleHistoryThumbnailSaveFromLocalAsset:u}',
+    `at(j,w.id,!1);return}
+const atelierDelivered=Je?.[0]&&!Ws(w.id,t)&&e.deliverAtelierFlowOriginal?.(e.resultUrls[0],t);
+if(atelierDelivered){
+  V(item=>({...item,status:"completed",progress:100,_assetId:t,durationMs:Ca(item,Date.now(),ue)}));
+}
+he(async()=>{const{scheduleHistoryThumbnailSaveFromLocalAsset:u}`);
+  replace(runner, 'onPreviewReady:me,onFinalFailure:()=>{Ue?',
+    'onPreviewReady:me,onFinalFailure:()=>{if(atelierDelivered){at(j,w.id,!1);return}Ue?');
+  replace(runner, 'updateAllConnectedPreviews:(Rt,wt,It)=>In({node:n,taskId:Ke',
+    `deliverAtelierFlowOriginal:!ce&&ut==="image"&&n.settings?.atelierDesign?(url,assetId)=>{
+  const targetId=n.settings._autoCreatedPreviewId;
+  const target=le.current?.find(node=>node.id===targetId);
+  if(!y.isCurrent()||!/^data:image[/]/i.test(url)||!targetId||target?.type!=="preview"||
+    target.settings?.atelierEditableOutput?.sourceId!==n.id)return;
+  D(targetId,{content:url,previewType:"image",_contentAssetId:assetId,isGenerating:false,errorMsg:void 0,
+    settings:{...target.settings,isGenerating:false,error:null,_localCacheAssetId:assetId,
+      atelierFlowResultTaskId:Ke,atelierFlowReference:_t}});
+  return true;
+}:void 0,updateAllConnectedPreviews:(Rt,wt,It)=>In({node:n,taskId:Ke`);
+  replace(runner, 'const target=w.find(node=>node.id===h);\n  const flowTaskId=',
+    'const target=w.find(node=>node.id===h);\n  if(j?.atelierFlowResultTaskId&&(h!==(t.settings?._autoCreatedPreviewId||m)||target?.type!=="preview"||target.settings?.atelierFlowResultTaskId===j.atelierFlowResultTaskId))continue;\n  const flowTaskId=');
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2 · Flow 后台直出版', 'Atelier 1.2.5 · 生成显示修复版');
+  return [app, core, runner, studio];
+}
+
 function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   const patchIndex = sections.findIndex(section => section.name === previousSections[0]);
   const tail = sections.slice(patchIndex);
@@ -1702,11 +1812,16 @@ function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   return { assets, patchIndex, start, removedBytes: endOffset - start.offset };
 }
 
-const compact = repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs || repairFlowUpload ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js'])
+const compact = repairDesignDelivery ? collectCompactAssets(['.adpack'], [
+  'workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js', 'api.manager-BKKOAkTC.js',
+  'openFromToolbar-wFCHaJWx.js', 'imageAnnotationSave-DZfv-YZx.js', 'agentAliyunOssMedia-CmkQKI_P.js',
+])
+  : repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs || repairFlowUpload ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js'])
   : isolateFlowResults ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js'])
   : restoreDesignImageNodes || fitModifyPanel ? collectCompactAssets(['.adpack'])
   : compactBuild ? collectCompactAssets(['.adprev', '.adview', '.adguard']) : null;
-const changedAssets = repairFlowUpload ? useFlowUploadControl()
+const changedAssets = repairDesignDelivery ? repairDesignOutputDelivery()
+  : repairFlowUpload ? useFlowUploadControl()
   : repairOriginalOutputs ? restoreOriginalOutputDelivery()
   : repairBrowserDisplay ? recoverBrowserDisplayAndFlowTimeout()
   : sketchFidelity ? addSketchFidelityControls()
