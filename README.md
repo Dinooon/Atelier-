@@ -2,15 +2,28 @@
 
 ## 下载 Windows 版
 
-**当前版本 `v1.2.5` · 生成显示修复版**
+**当前版本 `v1.2.9`**
 
-[直接下载 Windows EXE（98.4 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.5/Atelier-v1.2.5-Windows.exe)
+[直接下载 Windows EXE（98.4 MB）](https://github.com/Dinooon/Atelier-/releases/download/v1.2.9/Atelier-v1.2.9-Windows.exe)
 · [查看 GitHub 最新发布](https://github.com/Dinooon/Atelier-/releases/latest)
 · [查看历史版本](https://github.com/Dinooon/Atelier-/releases)
 
 更新时，先关闭正在运行的 Atelier，再打开下载的新版 EXE。可以保留旧版 EXE，方便切回。
 
 ## 更新记录
+
+### [Atelier v1.2.9](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.9)
+
+2026 年 12 月 28 日
+
+本次发布包含 v1.2.5 以来的四次更新。
+
+- **v1.2.9**　Windows 应用、窗口和画布侧栏统一使用新版金属 A 图标。侧栏名称简化为 Atelier。
+- **v1.2.8**　单视角预览采用正交投影，默认和重置时为水平正视。选择顶面或底面时，生成指令要求垂直投影。仍可手动调整倾斜角。
+- **v1.2.7**　双击立方体的面即可切换视角，旋转、倾斜和缩放支持直接输入数值。四视图按正面、右侧、背面、左侧输出，俯仰角为 0°。
+- **v1.2.6**　改进 Flow 参考图上传和素材选择，支持在列表尚为空时识别上传控件。列表未刷新时会尝试重新打开，无法确认参考图时暂停提交。
+
+已验证图标资源、角度控制和本地模拟的素材选择流程。尚未使用真实 Flow 账号联测，生成图片的投影精度取决于模型。
 
 ### [v1.2.5 · 生成显示修复版](https://github.com/Dinooon/Atelier-/releases/tag/v1.2.5)
 

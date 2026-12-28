@@ -2,9 +2,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { Script } from 'node:vm';
+import { createRequire } from 'node:module';
 import { constants, brotliCompressSync, brotliDecompressSync } from 'node:zlib';
 
 const args = process.argv.slice(2);
+const brandIcon = args[0] === '--brand-icon';
+const iconSource = brandIcon ? args.splice(0, 2)[1] : null;
 const repairDesignDisplay = args[0] === '--design-display';
 const editableDesignOutputs = args[0] === '--editable-outputs';
 const polishDesignOutputs = args[0] === '--output-polish';
@@ -23,6 +26,12 @@ const repairBrowserDisplay = args[0] === '--repair-browser-display';
 const repairOriginalOutputs = args[0] === '--original-outputs';
 const repairFlowUpload = args[0] === '--flow-upload';
 const repairDesignDelivery = args[0] === '--design-delivery';
+const repairFlowPicker = args[0] === '--flow-picker';
+const designAngles = args[0] === '--design-angles';
+const orthographicView = args[0] === '--orthographic-view';
+if (orthographicView) args.shift();
+if (designAngles) args.shift();
+if (repairFlowPicker) args.shift();
 if (repairDesignDelivery) args.shift();
 if (repairDesignDisplay || editableDesignOutputs || polishDesignOutputs || fastCodexOutput || nativeAnglePanel || mergeDesignText || compactBuild || repairFlowChannel || restoreDesignImageNodes || fitModifyPanel || isolateFlowResults || repairFlowReferences || repairFlowNavigation || sketchFidelity || repairBrowserDisplay || repairOriginalOutputs || repairFlowUpload) args.shift();
 const [input, output, ...extra] = args;
@@ -30,7 +39,11 @@ if (!input || extra.length) {
   throw new Error('用法：node Atelier_V1.2_Preview_Fix.mjs [--design-display | --editable-outputs | --output-polish | --fast-codex | --native-angle | --merge-design-text | --compact-build | --flow-channel | --native-image-outputs | --fit-modify-panel | --isolate-flow-results | --repair-flow-references | --repair-flow-navigation | --sketch-fidelity | --repair-browser-display | --design-delivery] <源程序.exe> [修复版.exe]');
 }
 const source = resolve(input);
-const defaultName = repairDesignDelivery ? 'Atelier-v1.2.5-Windows.exe'
+const defaultName = brandIcon ? 'Atelier-v1.2.9-Windows.exe'
+  : orthographicView ? 'Atelier-v1.2.8-Windows.exe'
+  : designAngles ? 'Atelier-v1.2.7-Windows.exe'
+  : repairFlowPicker ? 'Atelier-v1.2.6-Windows.exe'
+  : repairDesignDelivery ? 'Atelier-v1.2.5-Windows.exe'
   : repairFlowUpload ? 'Atelier_V1.2_Flow浏览器确认修复版.exe'
   : repairOriginalOutputs ? 'Atelier_V1.2_原图回传修复版.exe'
   : repairBrowserDisplay ? 'Atelier_V1.2_浏览器显示修复版.exe'
@@ -52,7 +65,11 @@ const defaultName = repairDesignDelivery ? 'Atelier-v1.2.5-Windows.exe'
 const target = output ? resolve(output) : join(dirname(source), defaultName);
 if (source.toLowerCase() === target.toLowerCase()) throw new Error('请指定不同的输出文件。');
 const exe = readFileSync(source);
-const expectedHash = repairDesignDelivery ? '61ddafa1692f63dd28ee6c5aac49c8f8cc08c5e880dde0ba47f0715da8c46b6d'
+const expectedHash = brandIcon ? 'fc20c5e77770940a290d9376f6b4c24022a34e5c9f0b404f4a43c27995472a01'
+  : orthographicView ? 'afe7cab83447e703ce881e4319b4ae0aba070801c15aec7bc325f9efe6aa749e'
+  : designAngles ? '12e47a420333213659cdf4e5472bb217bef9cb35d6ba226a3a7794cbdeca4cc1'
+  : repairFlowPicker ? 'b1454c739758540e1132ff2992c33b3c40d6be84f9a82d213ec4c16c0b99eea5'
+  : repairDesignDelivery ? '61ddafa1692f63dd28ee6c5aac49c8f8cc08c5e880dde0ba47f0715da8c46b6d'
   : repairFlowUpload ? '1e360bc64930bf31a9f47b8e7d8bb160492fd5cae3253b6e7f380c8fedf5aa8f'
   : repairOriginalOutputs ? '051509deb104f1ea8ff536e9c039bfa450a7e26357e450a23731bd3c8eea8514'
   : repairBrowserDisplay ? '9bd1638f8091d8bea658008996ce829c40e2e4239a4ba672ffdcedc3941329ef'
@@ -76,6 +93,10 @@ const upgradeDesignDisplay = repairDesignDisplay && sourceHash === 'bb81651af1b3
 const repairAllZooms = repairDesignDisplay && sourceHash === '0f44e4be4866e58814717d1e1c3cfe440e238f830cf1582fa5c203907583c97f';
 const extendDesignDisplay = repairFlowChannel || mergeDesignText || nativeAnglePanel || fastCodexOutput || polishDesignOutputs || editableDesignOutputs || repairAllZooms || repairDesignDisplay && sourceHash === '2ca87a83ff9e228e7c3deda4762723a8580e71675c0e29a9dffb57806742d02a';
 if (sourceHash !== expectedHash && !upgradeDesignDisplay && !(repairDesignDisplay && extendDesignDisplay)) {
+  if (brandIcon) throw new Error('请使用 Atelier v1.2.8 Windows 发布版。');
+  if (orthographicView) throw new Error('请使用 Atelier v1.2.7 Windows 发布版。');
+  if (designAngles) throw new Error('请使用 Atelier v1.2.6 Windows 发布版。');
+  if (repairFlowPicker) throw new Error('请使用 Atelier v1.2.5 Windows 发布版。');
   const sourceVersion = repairDesignDelivery ? 'v1.2.4 Windows 发布版' : repairFlowUpload ? '原图回传修复版' : repairOriginalOutputs ? '浏览器显示修复版' : repairBrowserDisplay ? '草图保形渲染版' : sketchFidelity ? 'Flow 连接修复版' : repairFlowNavigation ? 'Flow 参考图修复版' : repairFlowReferences ? 'Flow 成品回传修复版' : isolateFlowResults ? '修改节点布局修复版' : fitModifyPanel ? '原生图片交互修复版' : restoreDesignImageNodes ? 'Flow 渠道修复版' : repairFlowChannel ? '文本联动精简版' : compactBuild ? '文本联动版' : mergeDesignText ? '原生角度面板版' : nativeAnglePanel ? 'Codex 快速回传版' : fastCodexOutput ? '可编辑输出版 2' : polishDesignOutputs ? '可编辑输出版'
     : editableDesignOutputs ? '设计预览修复版 5' : repairDesignDisplay ? '独立预览版' : '模型选择版';
   throw new Error(`源程序与已核对的 Atelier 1.2 ${sourceVersion}不匹配。`);
@@ -1775,6 +1796,321 @@ he(async()=>{const{scheduleHistoryThumbnailSaveFromLocalAsset:u}`);
   return [app, core, runner, studio];
 }
 
+function repairFlowImagePicker() {
+  const flow = assetRecord('flowWebGeneration--Zwx2_ml.js');
+  const start = flow.contents.indexOf('const W=`');
+  const end = flow.contents.indexOf(',q=new Map', start);
+  if (start < 0 || end < 0) throw new Error('找不到 Flow 网页脚本。');
+  const original = flow.contents.slice(start, end);
+  const page = { contents: new Script(original + ';W').runInNewContext() };
+  const before = page.contents.indexOf('        const items = () =>', page.contents.indexOf('const savedMediaId'));
+  const after = page.contents.indexOf("    if (action === 'attach') {", before);
+  if (before < 0 || after < 0) throw new Error('找不到 Flow 图片素材选择器。');
+  replace(page, page.contents.slice(before, after), `        const visible = el => !!el?.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+        const unique = list => list.length === 1 ? list[0] : null;
+        const attached = () => imageReferenceCount() === index + 1;
+        const itemSelector = '.asset-item,[role=option],[role=gridcell],button[data-asset-id],button[data-media-id]';
+        const inputFor = root => {
+            const inputs = [...root?.querySelectorAll('input[type=file]') || []].filter(input =>
+                !input.disabled && (!input.accept || /image|[.](?:png|jpe?g|webp)/i.test(input.accept)));
+            return unique(inputs.filter(input => /image/i.test(input.accept) && !/video/i.test(input.accept))) || unique(inputs);
+        };
+        const trigger = () => box.querySelector('flow-add-menu button') ||
+            button(box, /添加素材|添加参考|加入素材|add (?:media|ingredient|reference|asset)/i);
+        const picker = () => {
+            const panes = [...document.querySelectorAll('.cdk-overlay-pane,[role=dialog]')].filter(visible);
+            return panes.reverse().find(pane => !pane.contains(box) && (inputFor(pane) ||
+                pane.querySelector('.asset-item,flow-asset-picker,button.detail-add-to-prompt-btn') ||
+                pane.querySelector('[data-asset-id],[data-media-id],[role=option] img,[role=gridcell] img') ||
+                button(pane,/上传|上傳|upload/i)));
+        };
+        const session = state.pickerSession?.index === index ? state.pickerSession :
+            (state.pickerSession = {index, opened:0, refreshed:false});
+        const open = async () => {
+            const add = trigger();
+            if (!picker() && !attached() && add && !add.disabled && add.getAttribute('aria-expanded') !== 'true'
+                && Date.now() - session.opened > 3000) {
+                session.opened = Date.now();
+                add.click();
+            }
+            return until(() => attached() || picker());
+        };
+        const key = fileKey(file.name);
+        const uploadedTile = () => state.imageUploads.has(index) && unique(tiles().filter(tile => hasName(tile,key)));
+        const matchingItem = () => {
+            const pane = picker();
+            if (!pane) return null;
+            const items = [...pane.querySelectorAll(itemSelector)].filter(item => visible(item) &&
+                !item.matches(':disabled,[aria-disabled=true]') && !item.parentElement?.closest(itemSelector));
+            const tile = uploadedTile();
+            const uploadedId = tile && mediaId(tile,tileMedia(tile));
+            const byId = id => id && unique(items.filter(item => hasMediaId(item,id)));
+            const byName = name => name && unique(items.filter(item => hasName(item,name) ||
+                [...item.querySelectorAll('[title],[aria-label],[data-file-name]')].some(child => hasName(child,name))));
+            return byId(savedMediaId) || byId(uploadedId) || byName(uniqueTitle) ||
+                (state.imageUploads.has(index) && byName(key));
+        };
+        if (!state.imageUploads.has(index)) {
+            if (savedMediaId || !inputFor(box)) await open();
+            if (savedMediaId) await until(() => attached() || matchingItem());
+            if (!attached() && !matchingItem()) {
+                const input = await until(() => inputFor(picker()) || inputFor(box));
+                if (attached()) return {ok:true};
+                if (!matchingItem()) {
+                    const transfer = new DataTransfer();
+                    transfer.items.add(file);
+                    if (input) {
+                        input.files = transfer.files;
+                        state.imageUploads.add(index);
+                        input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));
+                    } else {
+                        if (picker()) {
+                            document.querySelector('.cdk-overlay-backdrop')?.click();
+                            if (!await until(() => !picker())) return {waiting:true,pending:'image-input'};
+                        }
+                        if (attached()) return {ok:true};
+                        state.imageUploads.add(index);
+                        for (const type of ['dragenter','dragover','drop'])
+                            editor.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,composed:true,dataTransfer:transfer}));
+                    }
+                    session.sent = Date.now();
+                    if (await until(attached)) return {ok:true};
+                }
+            }
+        }
+        if (attached()) return {ok:true};
+        if (!picker()) await open();
+        if (attached()) return {ok:true};
+        const item = await until(matchingItem);
+        if (!item) {
+            if (attached()) return {ok:true};
+            // A picker opened before upload may retain its original list.
+            if (picker() && uploadedTile() && !session.refreshed && Date.now()-session.sent > 2500) {
+                session.refreshed = true;
+                document.querySelector('.cdk-overlay-backdrop')?.click();
+                if (await until(() => !picker())) session.opened = 0;
+            }
+            return {waiting:true,pending:picker() ? 'image-picker' : 'image-open'};
+        }
+        if (attached()) return {ok:true};
+        const selected = el => el?.matches('.asset-item-active,[aria-selected=true],[aria-pressed=true],[data-state=selected]');
+        if (!selected(item) && !session.confirmed && session.clicked !== item) {
+            session.clicked = item;
+            item.click();
+        }
+        const add = await until(() => {
+            if (attached()) return true;
+            const pane = picker();
+            const confirm = pane?.querySelector('button.detail-add-to-prompt-btn') ||
+                button(pane,/添加到提示|加入提示|add to prompt/i);
+            return selected(matchingItem()) && visible(confirm) && !confirm.matches(':disabled,[aria-disabled=true]') ? confirm : null;
+        });
+        if (add && add !== true && !attached() && !session.confirmed) {
+            session.confirmed = true;
+            add.click();
+        }
+        return await until(attached) ? {ok:true} : {waiting:true,pending:'image-confirm'};
+    }
+`);
+  new Script(page.contents, {filename:'flow-page.js'});
+  replace(flow, original, 'const W=' + JSON.stringify(page.contents));
+  replace(flow, '(step==="image-confirm"?" 已加入提示框。":" 已出现在素材选择器中。")',
+    '(step==="image-confirm"?" 已加入提示框。":step==="image-open"?" 的素材选择器已打开。":step==="image-input"?" 的上传控件可用。":" 已出现在素材选择器中。")');
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2.5 · 生成显示修复版', 'Atelier 1.2.6 · Flow 素材选择修复版');
+  return [flow, studio];
+}
+
+function updateDesignAngles() {
+  const overlay = assetRecord('useGenFullOverlayState-DqsfSLeL.js');
+  const native = assetRecord('MultiAngleController-BNKiNeUG.js');
+  const camera = assetRecord('qwenMultiangleCamera-eygMUUIV.js');
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2.6 · Flow 素材选择修复版', 'Atelier 1.2.7');
+  replace(overlay, '正面、右侧、背面、左侧', '正面 · 右侧 · 背面 · 左侧 ｜ 正交平视 0°');
+  replace(overlay, 'const qe=me.type==="gen-image"?Gf(we.batchSize??we.batchCount):1,designPlacement=',
+    'const qe=we.atelierDesign?.kind==="view"&&we.atelierDesign.viewMode==="series"?4:me.type==="gen-image"?Gf(we.batchSize??we.batchCount):1,designPlacement=');
+  replace(overlay, 'const count = String(node.settings.batchCount || 1);',
+    'const count = state.kind==="view"&&viewMode==="series"?"4":String(node.settings.batchCount || 1);');
+  const start = overlay.contents.indexOf('    const angles = [[0, 0], [90, 0], [180, 0], [-90, 0]];');
+  const end = overlay.contents.indexOf("\n  }\n  if (state.kind === 'variation'", start);
+  if (start < 0 || end < 0) throw new Error('找不到四视图生成逻辑。');
+  replace(overlay, overlay.contents.slice(start,end), `    const [face,yaw,profile]=[
+      ['正面',0,'正对前面板，左右侧壁均不可见'],
+      ['右侧',90,'从产品右侧向左看，产品前端朝画面左侧'],
+      ['背面',180,'正对背板，左右侧壁均不可见'],
+      ['左侧',-90,'从产品左侧向右看，产品前端朝画面右侧'],
+    ][index%4];
+    return prompt+'\\n只生成一张产品'+face+'正投影视图。以产品正面为 0°，方位角 '+yaw+'°，'+profile+
+      '。使用工业制图正交平行投影，光轴与目标面垂直，穿过产品中心且平行地面，俯仰角 0°、横滚角 0°。'+
+      '校正参考图的透视和俯仰，水平线保持水平，竖线保持垂直，平行边无透视收缩。不可俯拍、仰拍或露出水平顶面和底面。'+
+      '保持同一产品的真实左右结构、统一比例、居中构图和完整轮廓，禁止镜像、拼图、文字和尺寸标注。';`);
+
+  // Keep the canvas toolbar's original limits. Only the embedded design node uses full orbits.
+  replace(overlay, 'if(state.nativeAngle)return atelierNormalizeNativeAngle(state.nativeAngle);',
+    'if(state.nativeAngle)return atelierNormalizeNativeAngle({...state.nativeAngle,atelierOrbit:true});');
+  replace(overlay, 'rotation:hasSavedAngles?atelierViewYaw(state.yaw||0):60,',
+    'atelierOrbit:true,rotation:hasSavedAngles?atelierViewYaw(state.yaw||0):60,');
+  replace(camera, 'rotation:Math.round(a(o,-90,90)),tilt:Math.round(a(Number.isFinite(t.tilt)?t.tilt:l.pitch,-30,60))',
+    'rotation:Math.round(t.atelierOrbit?(t.rotation===-180?-180:o):a(o,-90,90)),tilt:Math.round(a(Number.isFinite(t.tilt)?t.tilt:l.pitch,t.atelierOrbit?-90:-30,t.atelierOrbit?90:60))');
+  replace(camera, 'pitch:Math.round(a(e.vertical_angle,-30,60))', 'pitch:t.atelierOrbit?e.vertical_angle:Math.round(a(e.vertical_angle,-30,60))');
+  replace(camera, 'function P(t){const e=M(t),n=c(t),', `function P(t){
+    if(t.atelierOrbit){
+      const {yaw,pitch}=M(t);
+      const direction=pitch===90?"正上方垂直俯视":pitch===-90?"正下方垂直仰视":y(yaw);
+      return "相机方位 "+yaw+"°（"+direction+"），以产品正面为 0°，右侧 90°，背面 180°，左侧 270°。俯仰角 "+
+        pitch+"°（"+(pitch===0?"水平平视":pitch>0?"从上向下看":"从下向上看")+"），横滚角 0°。景别 "+
+        T(t.scale)+"。只输出这一视角，保持产品几何结构、材质及光照一致。";
+    }
+    const e=M(t),n=c(t),`);
+
+  replace(native, 'onAngleChange:o,onReset:f})', 'onAngleChange:o,onReset:f,inline=false})');
+  replace(native, 'onAngleChange:a,onReset:c}', 'onAngleChange:a,onReset:c,inline:atelierInline}');
+  replace(native, 'style:{perspective:`${h}px`},onKeyDown:g,',
+    `style:{perspective:\`\${h}px\`},onKeyDown:g,
+    onDoubleClick:inline?event=>{
+      const face=document.elementFromPoint(event.clientX,event.clientY)?.closest("[data-orbit-face]");
+      if(!face||!event.currentTarget.contains(face))return;
+      event.preventDefault();
+      event.stopPropagation();
+      const [yaw,pitch]=face.dataset.orbitFace.split(",").map(Number);
+      o(i==="camera"?yaw:-yaw,pitch);
+    }:void 0,`);
+  for (const [transform,yaw,pitch,name] of [
+    ['Y(0deg)',0,0,'正面'],['Y(180deg)',180,0,'背面'],['Y(-90deg)',-90,0,'左侧'],
+    ['Y(90deg)',90,0,'右侧'],['X(90deg)',0,90,'顶部'],['X(-90deg)',0,-90,'底部'],
+  ]) {
+    const style='style:{transform:"rotate'+transform+' translateZ(44px)"}';
+    replace(native, style, '"data-orbit-face":inline?"'+yaw+','+pitch+'":void 0,title:inline?"双击转到'+name+'":void 0,'+style);
+  }
+  replace(native,'rotateY(${s}deg)','rotateY(${inline&&i==="camera"?-s:s}deg)');
+  replace(native,'c.rotation+(a.clientX-c.x)*.5','c.rotation+(a.clientX-c.x)*(inline&&i==="camera"?-.5:.5)');
+  for(const expr of ['s-c','s+c','c.rotation+(a.clientX-c.x)*(inline&&i==="camera"?-.5:.5)']){
+    replace(native,'v('+expr+',-90,90)','v('+expr+',inline?-180:-90,inline?180:90)');
+  }
+  for(const expr of ['r-c','r+c','c.tilt+(a.clientY-c.y)*.45']){
+    replace(native,'v('+expr+',-30,60)','v('+expr+',inline?-90:-30,inline?90:60)');
+  }
+  replace(native,'g({rotation:Math.round(V(t,-90,90)),tilt:Math.round(V(w,-30,60))})},[g])',
+    'g({rotation:Math.round(V(t,atelierInline?-180:-90,atelierInline?180:90)),tilt:Math.round(V(w,atelierInline?-90:-30,atelierInline?90:60))})},[g,atelierInline])');
+  replace(native,'const S=s=>Math.max',`function OrbitField({label,value,min,max,onChange,zoom}){
+  const [draft,setDraft]=d.useState(null);
+  const commit=()=>{
+    const number=Number(draft);
+    if(draft!==null&&draft.trim()&&Number.isFinite(number))onChange(Math.round(V(number,min,max)));
+    setDraft(null);
+  };
+  return e.jsxs("div",{style:{display:"grid",gridTemplateColumns:"38px minmax(40px,1fr) 78px",alignItems:"center",gap:8,height:32,width:"100%"},
+    children:[e.jsx("span",{children:label}),e.jsx("input",{type:"range",min,max,step:1,value,
+      "aria-label":label+"滑块",style:{minWidth:0,width:"100%",accentColor:"var(--ad-accent)"},
+      onChange:event=>onChange(Number(event.target.value))}),
+    e.jsxs("div",{style:{display:"flex",alignItems:"center",gap:3,background:"var(--ad-surface)",borderRadius:5,padding:"3px 5px"},
+      children:[e.jsx("input",{type:"number",min,max,step:1,"aria-label":label+"数值",value:draft??value,
+        style:{width:"100%",minWidth:0,color:"inherit",background:"transparent",textAlign:"right",fontVariantNumeric:"tabular-nums"},
+        onChange:event=>setDraft(event.target.value),onBlur:commit,onKeyDown:event=>{
+          event.stopPropagation();
+          if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur()}
+          if(event.key==="Escape"){event.preventDefault();setDraft(null)}
+        }}),e.jsx("span",{style:{whiteSpace:"nowrap"},children:zoom?["特写","中等","广角"][value]:"°"})]})]});
+}
+const S=s=>Math.max`);
+  replace(native,'className:"flex min-h-[240px] min-w-0 flex-1 flex-col"',
+    'style:atelierInline?{width:"100%",alignSelf:"stretch"}:void 0,className:"flex min-h-[240px] min-w-0 flex-1 flex-col"');
+  replace(native,'children:[e.jsx(L,{label:l("旋转")',`style:atelierInline?{width:"100%",gridTemplateColumns:"minmax(0,1fr)"}:void 0,
+    children:atelierInline?[
+      e.jsx(OrbitField,{label:l("旋转"),value:P,min:-180,max:180,onChange:t=>a(t,$)},"rotation"),
+      e.jsx(OrbitField,{label:l("倾斜"),value:$,min:-90,max:90,onChange:t=>a(P,t)},"tilt"),
+      e.jsx(OrbitField,{label:l("缩放"),value:z,min:0,max:2,zoom:true,onChange:t=>g({scale:t})},"scale")
+    ]:[e.jsx(L,{label:l("旋转")`);
+  return [overlay,native,camera,studio];
+}
+
+function useOrthographicView() {
+  const overlay = assetRecord('useGenFullOverlayState-DqsfSLeL.js');
+  const native = assetRecord('MultiAngleController-BNKiNeUG.js');
+  const camera = assetRecord('qwenMultiangleCamera-eygMUUIV.js');
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2.7', 'Atelier 1.2.8');
+  replace(native, 'style:{perspective:`${h}px`}', 'style:{perspective:inline?"none":`${h}px`}');
+  replace(native, 'c=d.useCallback(()=>{g(Q)},[g])',
+    'c=d.useCallback(()=>{g(atelierInline?{...Q,rotation:0,tilt:0,atelierOrbit:true}:Q)},[g,atelierInline])');
+  replace(overlay, 'rotation:hasSavedAngles?atelierViewYaw(state.yaw||0):60,',
+    'rotation:hasSavedAngles?atelierViewYaw(state.yaw||0):0,');
+  replace(overlay, 'tilt:hasSavedAngles?(state.pitch||0):35,','tilt:state.pitch||0,');
+  replace(overlay, "['native', '单视角']", "['native', '单视角 · 正交']");
+  replace(overlay, "prompt = '围绕 @1 中的主体重新摆放相机并生成一张完整视图。",
+    "prompt = '以 @1 的产品为依据，按指定方向绘制一张完整的工业设计正交投影图。校正参考照片原有的透视与拍摄角度。");
+  const start = camera.contents.indexOf('    if(t.atelierOrbit){',camera.contents.indexOf('function P(t){'));
+  const end = camera.contents.indexOf('    const e=M(t),n=c(t),',start);
+  if(start<0||end<0)throw new Error('找不到单视角生成指令。');
+  replace(camera,camera.contents.slice(start,end),`    if(t.atelierOrbit){
+      const {yaw,pitch}=M(t);
+      const face={0:"正面",90:"右侧",180:"背面",270:"左侧"}[yaw];
+      let direction;
+      if(Math.abs(pitch)===90){
+        const top=pitch===90;
+        direction=(top?"正俯视 TOP PLAN VIEW，从正上方垂直向下投影到水平面":"正仰视 BOTTOM PLAN VIEW，从正下方垂直向上投影到水平面")+
+          "。视线严格平行产品竖轴，与目标面法线偏差 0°。所有竖直棱线投影为点，竖直前面板、背板和侧壁均无可见高度。"+
+          "按实际遮挡关系显示"+(top?"顶面及伸出顶部轮廓的底座可见部分":"底面及未被底座遮挡的下表面")+
+          "。禁止斜俯拍、斜仰拍和正面立体展示。画面内旋转 "+yaw+"°，零度时产品前方朝画面"+(top?"下":"上")+"。";
+      }else if(pitch===0){
+        direction="水平正交投影，俯仰角 0°，横滚角 0°，视线平行地面，水平顶面和底面投影为线。"+
+          (face?"严格正对产品"+face+"，相邻垂直侧面不可见。":"仅绕产品竖轴旋转至指定方位。");
+      }else{
+        direction="按用户指定俯仰角 "+pitch+"° 正交投影，"+(pitch>0?"向下看":"向上看")+"，横滚角 0°。";
+      }
+      return "严格正交平行投影（orthographic projection），所有投射线平行，无消失点、无近大远小，平行边保持平行。"+
+        direction+"相机方位 "+yaw+"°，以产品正面为 0°，右侧 90°，背面 180°，左侧 270°。俯仰角 "+pitch+
+        "°，禁止额外倾斜。缩放仅改变画面占比（"+["特写","中等","广角构图，仍为正交投影"][t.scale]+
+        "）。保持真实轮廓、分件、材质与配色，只输出指定单视图，无文字、无标注、无拼图。";
+    }
+`);
+  return [overlay,native,camera,studio];
+}
+
+// --brand-icon <source.webp> <v1.2.8.exe> [output.exe] requires sharp.
+async function applyAtelierIcon() {
+  const sharp = createRequire(import.meta.url)('sharp');
+  const sourceImage = sharp(readFileSync(iconSource));
+  const iconAt = size => sourceImage.clone().resize(size, size, { fit: 'contain', background: '#00000000' }).ensureAlpha();
+  const studio = assetRecord('StudioRoot-avsB3omU.js');
+  replace(studio, 'Atelier 1.2.8', 'Atelier 1.2.9');
+  replace(studio, 'title:"Qiaodoumayi Atelier",children:"Qiaodoumayi Atelier"', 'title:"Atelier",children:"Atelier"');
+  const sidebar = assetRecord('window-icon-DMn6g5LD.png');
+  sidebar.contents = await iconAt(128).png().toBuffer();
+
+  // v1.2.8 has six RT_ICON entries and a separate raw RGBA window icon.
+  const resources = sections.find(section => section.name === '.rsrc');
+  const group = resources.offset + 141832;
+  const directory = resources.offset + 400;
+  if (exe.readUInt16LE(group + 4) !== 6) throw new Error('无法核对图标组。');
+  for (let index = 0; index < 6; index++) {
+    const entry = group + 6 + index * 14;
+    const size = exe[entry] || 256;
+    const record = directory + index * 16;
+    const offset = resources.offset + exe.readUInt32LE(record) - resources.address;
+    const capacity = exe.readUInt32LE(record + 4);
+    if (exe.readUInt16LE(entry + 12) !== index + 1 || exe.readUInt32LE(entry + 8) !== capacity ||
+        exe.readUInt32BE(offset + 16) !== size || offset + capacity > group) {
+      throw new Error('图标资源布局不匹配。');
+    }
+    if (size === 32) {
+      const oldPixels = await sharp(exe.subarray(offset, offset + capacity)).ensureAlpha().raw().toBuffer();
+      const windowOffset = exe.indexOf(oldPixels);
+      if (windowOffset < 0 || exe.indexOf(oldPixels, windowOffset + 1) >= 0) throw new Error('无法定位窗口图标。');
+      const pixels = await iconAt(size).raw().toBuffer();
+      pixels.copy(exe, windowOffset);
+    }
+    const png = await iconAt(size).png({ compressionLevel: 9 }).toBuffer();
+    if (png.length > capacity) throw new Error('图标超出资源容量。');
+    exe.fill(0, offset, offset + capacity);
+    png.copy(exe, offset);
+    exe.writeUInt32LE(png.length, record + 4);
+    exe.writeUInt32LE(png.length, entry + 8);
+  }
+  return [studio, sidebar];
+}
+
 function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   const patchIndex = sections.findIndex(section => section.name === previousSections[0]);
   const tail = sections.slice(patchIndex);
@@ -1812,7 +2148,8 @@ function collectCompactAssets(previousSections, additionalActiveAssets = []) {
   return { assets, patchIndex, start, removedBytes: endOffset - start.offset };
 }
 
-const compact = repairDesignDelivery ? collectCompactAssets(['.adpack'], [
+const compact = brandIcon || orthographicView || designAngles || repairDesignDelivery || repairFlowPicker ? collectCompactAssets(['.adpack'], [
+  ...(brandIcon || orthographicView ? ['qwenMultiangleCamera-eygMUUIV.js'] : []),
   'workspaceResourceSync-m8_Yu0LF.js', 'flowWebGeneration--Zwx2_ml.js', 'api.manager-BKKOAkTC.js',
   'openFromToolbar-wFCHaJWx.js', 'imageAnnotationSave-DZfv-YZx.js', 'agentAliyunOssMedia-CmkQKI_P.js',
 ])
@@ -1820,7 +2157,11 @@ const compact = repairDesignDelivery ? collectCompactAssets(['.adpack'], [
   : isolateFlowResults ? collectCompactAssets(['.adpack'], ['workspaceResourceSync-m8_Yu0LF.js'])
   : restoreDesignImageNodes || fitModifyPanel ? collectCompactAssets(['.adpack'])
   : compactBuild ? collectCompactAssets(['.adprev', '.adview', '.adguard']) : null;
-const changedAssets = repairDesignDelivery ? repairDesignOutputDelivery()
+const changedAssets = brandIcon ? await applyAtelierIcon()
+  : orthographicView ? useOrthographicView()
+  : designAngles ? updateDesignAngles()
+  : repairFlowPicker ? repairFlowImagePicker()
+  : repairDesignDelivery ? repairDesignOutputDelivery()
   : repairFlowUpload ? useFlowUploadControl()
   : repairOriginalOutputs ? restoreOriginalOutputDelivery()
   : repairBrowserDisplay ? recoverBrowserDisplayAndFlowTimeout()
